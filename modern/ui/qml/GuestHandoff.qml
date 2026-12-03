@@ -24,11 +24,13 @@ Item {
     // Touches stop here: nothing behind is the guest's.
     MouseArea { anchors.fill: parent; hoverEnabled: true }
 
-    CustomerDisplay {
-        id: display
+    // Made only while the guest has the screen (not a second customer display
+    // on every screen, hidden).
+    Loader {
         anchors.fill: parent
         anchors.bottomMargin: payKey.visible ? payKey.height + g.unit : 0
-        pos: g.pos
+        active: g.held
+        sourceComponent: CustomerDisplay { pos: g.pos }
     }
 
     // Pay by card: the main thing to do, at the bottom where a thumb is.
