@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "id": "settle-touch",
+  "name": "Pay (new screens)",
+  "kind": "settle",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "grid": 8,
+  "variantOf": "settle",
+  "inStyle": "touch",
+  "zones": [
+    {
+      "id": "payment",
+      "shared": true,
+      "rect": {
+        "x": 16,
+        "y": 16,
+        "w": 560,
+        "h": 1048
+      }
+    },
+    {
+      "id": "pad",
+      "shared": true,
+      "rect": {
+        "x": 1448,
+        "y": 16,
+        "w": 456,
+        "h": 912
+      }
+    },
+    {
+      "id": "tender-cash",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 16,
+        "w": 416,
+        "h": 140
+      },
+      "own": {
+        "props.icon": "banknote"
+      }
+    },
+    {
+      "id": "tender-credit",
+      "shared": true,
+      "rect": {
+        "x": 1016,
+        "y": 16,
+        "w": 416,
+        "h": 140
+      },
+      "own": {
+        "props.icon": "credit-card"
+      }
+    },
+    {
+      "id": "tender-gift",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 280,
+        "w": 416,
+        "h": 100
+      },
+      "own": {
+        "props.icon": "gift"
+      }
+    },
+    {
+      "id": "tender-house",
+      "shared": true,
+      "rect": {
+        "x": 1016,
+        "y": 280,
+        "w": 416,
+        "h": 100
+      },
+      "own": {
+        "props.icon": "house"
+      }
+    },
+    {
+      "id": "discounts-title",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 382,
+        "w": 840,
+        "h": 58
+      }
+    },
+    {
+      "id": "tender-discount",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 440,
+        "w": 268,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "percent"
+      }
+    },
+    {
+      "id": "tender-comp",
+      "shared": true,
+      "rect": {
+        "x": 878,
+        "y": 440,
+        "w": 268,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "gift"
+      }
+    },
+    {
+      "id": "tender-staff-meal",
+      "shared": true,
+      "rect": {
+        "x": 1164,
+        "y": 440,
+        "w": 268,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "utensils"
+      }
+    },
+    {
+      "id": "receipt",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 944,
+        "w": 200,
+        "h": 120
+      },
+      "own": {
+        "props.icon": "printer"
+      }
+    },
+    {
+      "id": "close",
+      "shared": true,
+      "rect": {
+        "x": 1024,
+        "y": 944,
+        "w": 408,
+        "h": 120
+      },
+      "own": {
+        "props.icon": "check",
+        "style.normal.fill": "#2f6fd6"
+      }
+    },
+    {
+      "id": "remove-payment",
+      "shared": true,
+      "rect": {
+        "x": 808,
+        "y": 944,
+        "w": 200,
+        "h": 120
+      },
+      "own": {
+        "props.icon": "undo-2"
+      }
+    },
+    {
+      "id": "split",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 660,
+        "w": 416,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "split"
+      }
+    },
+    {
+      "id": "drawer",
+      "shared": true,
+      "rect": {
+        "x": 1016,
+        "y": 660,
+        "w": 416,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "banknote"
+      }
+    },
+    {
+      "id": "ask-tip",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 768,
+        "w": 840,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "hand-coins"
+      }
+    },
+    {
+      "id": "off-amount",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 548,
+        "w": 268,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "tag"
+      }
+    },
+    {
+      "id": "off-percent",
+      "shared": true,
+      "rect": {
+        "x": 878,
+        "y": 548,
+        "w": 268,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "percent"
+      }
+    },
+    {
+      "id": "coupon",
+      "shared": true,
+      "rect": {
+        "x": 1164,
+        "y": 548,
+        "w": 268,
+        "h": 96
+      },
+      "own": {
+        "props.icon": "tag"
+      }
+    },
+    {
+      "id": "done",
+      "shared": true,
+      "rect": {
+        "x": 1448,
+        "y": 944,
+        "w": 456,
+        "h": 120
+      },
+      "own": {
+        "props.icon": "chevron-left",
+        "label": "Back to Order"
+      }
+    },
+    {
+      "id": "cash-exact",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 168,
+        "w": 160,
+        "h": 96
+      }
+    },
+    {
+      "id": "cash-20",
+      "shared": true,
+      "rect": {
+        "x": 762,
+        "y": 168,
+        "w": 160,
+        "h": 96
+      }
+    },
+    {
+      "id": "cash-40",
+      "shared": true,
+      "rect": {
+        "x": 932,
+        "y": 168,
+        "w": 160,
+        "h": 96
+      }
+    },
+    {
+      "id": "cash-50",
+      "shared": true,
+      "rect": {
+        "x": 1102,
+        "y": 168,
+        "w": 160,
+        "h": 96
+      }
+    },
+    {
+      "id": "cash-100",
+      "shared": true,
+      "rect": {
+        "x": 1272,
+        "y": 168,
+        "w": 160,
+        "h": 96
+      }
+    }
+  ]
+}

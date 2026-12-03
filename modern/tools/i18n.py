@@ -77,6 +77,15 @@ def page_phrases():
             for key in ("placeholder", "title"):
                 if isinstance(z.get("props", {}).get(key), str):
                     out.append(z["props"][key])
+            # A tab bar's tabs and its More entries (WidgetTabBar.qml).
+            for key in ("tabs", "more"):
+                entries = z.get("props", {}).get(key)
+                for entry in entries if isinstance(entries, list) else []:   # (a floor plan's "tabs": true)
+                    if isinstance(entry, dict) and entry.get("label"):
+                        out.append(entry["label"])
+            # A version's own words for a shared zone ({"own": {"label": ...}}).
+            if isinstance(z.get("own", {}).get("label"), str):
+                out.append(z["own"]["label"])
     return out
 
 

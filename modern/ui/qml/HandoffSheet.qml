@@ -7,8 +7,11 @@ import QtQuick.Layouts
 Rectangle {
     id: sheet
     property PosService pos
+    // Something else asking first (a message across the top): one notice at
+    // a time, so these wait until it's answered.
+    property bool held: false
     readonly property var notes: pos && pos.loggedIn ? pos.handoff : []
-    visible: notes.length > 0
+    visible: notes.length > 0 && !held
     color: "#cc0f1318"
 
     // Touches stop here, not on the page behind.

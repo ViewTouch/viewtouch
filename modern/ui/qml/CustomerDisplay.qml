@@ -513,6 +513,70 @@ Rectangle {
         }
     }
 
+    // --- the guest's signature, when the store asks for one ---
+    Rectangle {
+        id: signing
+        objectName: "guestSigning"
+        anchors.fill: parent
+        visible: (d.prompt.askingSignature ?? false) && !(d.prompt.askingTip ?? false) && !keypad.visible
+        color: "#ee0f1318"
+        onVisibleChanged: if (visible) sigPad.clear()
+        ColumnLayout {
+            anchors.centerIn: parent
+            width: Math.min(parent.width * 0.9, d.unit * 60)
+            spacing: d.unit * 0.8
+            Text {
+                textFormat: Text.PlainText
+                Layout.alignment: Qt.AlignHCenter
+                text: qsTr("Please sign")
+                color: "white"
+                font.pixelSize: d.unit * 2.6
+                font.bold: true
+            }
+            Text {
+                textFormat: Text.PlainText
+                Layout.alignment: Qt.AlignHCenter
+                text: qsTr("Card payment of %1").arg(d.prompt.signAmount ?? "")
+                color: "#9aa4b5"
+                font.pixelSize: d.unit * 1.3
+            }
+            SignaturePad {
+                id: sigPad
+                Layout.fillWidth: true
+                Layout.preferredHeight: width * 0.4
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: d.unit * 0.6
+                Repeater {
+                    model: [{ id: "clear", label: qsTr("Clear") }, { id: "done", label: qsTr("Done") }]
+                    delegate: Rectangle {
+                        id: sigKey
+                        required property var modelData
+                        objectName: "signKey-" + modelData.id
+                        readonly property bool main: modelData.id === "done"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: d.unit * 3.6
+                        radius: d.unit * 0.6
+                        opacity: main && !sigPad.signed ? 0.4 : 1
+                        color: main ? (sigTap.pressed ? Qt.lighter(d.accent, 1.3) : d.accent)
+                                    : (sigTap.pressed ? "#3a414f" : "#2a313d")
+                        Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: sigKey.modelData.label; color: "white"; font.pixelSize: d.unit * 1.4; font.bold: sigKey.main }
+                        TapHandler {
+                            id: sigTap
+                            onTapped: {
+                                if (!sigKey.main)
+                                    sigPad.clear()
+                                else if (sigPad.signed)
+                                    d.pos.customerSign(sigPad.strokes())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // --- a keypad for the guest: a phone number, or an amount ---
     Rectangle {
         id: keypad

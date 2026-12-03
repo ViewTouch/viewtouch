@@ -31,6 +31,11 @@ struct TicketContext {
     }
 };
 
+// A guest's signature as the printer draws it: strokes on a pad 1000 by 400
+// ("x,y x,y;x,y ..."; core::Payment::signature) drawn 360 by 144 dots.
+// Null for none ("" or "-", skipped) or for anything not points.
+std::shared_ptr<const Raster> signatureRaster(const std::string &strokes);
+
 // Customer receipt (legacy SubCheck::PrintReceipt).
 Document receipt(const core::Check &check, const TicketContext &ctx);
 

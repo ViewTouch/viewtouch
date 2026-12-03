@@ -823,6 +823,30 @@ TEST_CASE("High Contrast: white outlines and bright status colors, undone by ano
     CHECK_FALSE(theme.extra.value(u"status"_s).toObject().contains(u"kitchenLate"_s));
 }
 
+TEST_CASE("Looks recolor the panels too: Daylight is light on the check and keypads, not only the buttons", "[looks]")
+{
+    auto layout = vt::test::loadTestLayout();
+    REQUIRE(layout);
+    layout::Theme theme = layout->theme;
+    const auto look = [](const QString &id) {
+        for (const app::Look &l : app::builtInLooks())
+            if (l.id == id)
+                return l;
+        return app::Look{};
+    };
+    app::applyLook(theme, look(u"light"_s));
+    QJsonObject palette = theme.extra.value(u"palette"_s).toObject();
+    CHECK(palette.value(u"light"_s).toBool());
+    CHECK(QColor(palette.value(u"panel"_s).toString()).lightnessF() > 0.8);   // the check's face
+    CHECK(QColor(palette.value(u"text"_s).toString()).lightnessF() < 0.3);    // dark words on it
+    CHECK(QColor(palette.value(u"deep"_s).toString()) == QColor(u"#e9edf2"_s));
+    app::applyLook(theme, look(u"dark"_s));
+    palette = theme.extra.value(u"palette"_s).toObject();
+    CHECK_FALSE(palette.value(u"light"_s).toBool());
+    CHECK(QColor(palette.value(u"panel"_s).toString()).lightnessF() < 0.3);
+    CHECK(QColor(palette.value(u"text"_s).toString()).lightnessF() > 0.8);
+}
+
 TEST_CASE("Text size and look: a screen's own, a person's own wins while they're logged in", "[looks][textSize]")
 {
     PosService pos(test::seedPosData(), nullptr);

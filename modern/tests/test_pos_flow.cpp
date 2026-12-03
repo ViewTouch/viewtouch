@@ -28,6 +28,7 @@
 #include "app/i18n.hh"
 #include "language.hh"
 #include "fake_stripe.hh"
+#include "app/looks.hh"
 #include "pos_fixture.hh"
 #include "storage/pos_store.hh"
 #include "qt_catch.hh"
@@ -602,6 +603,85 @@ TEST_CASE("UI: the customer display shows the order, asks for a tip, says thank 
     CHECK(find(window->contentItem(), u"You earned %1 points"_s.arg(earning)));
     tap(u"No receipt"_s);
     CHECK_FALSE(find(window->contentItem(), u"Print receipt"_s));
+}
+
+TEST_CASE("UI: the guest signs for a card on the customer display, when the store asks", "[flow][ui][display][signature]")
+{
+    Session s;
+    s.pos.shared()->settings.signature = "over";
+    s.pos.shared()->settings.signatureOver = 2500;   // $25.00
+    QQmlApplicationEngine engine;
+    engine.setInitialProperties({{u"pos"_s, QVariant::fromValue(static_cast<app::PosSession *>(&s.pos))}});
+    engine.loadFromModule("ViewTouch", "CustomerDisplayWindow");
+    REQUIRE_FALSE(engine.rootObjects().isEmpty());
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    REQUIRE(window);
+    window->resize(1280, 720);
+    REQUIRE(QTest::qWaitForWindowExposed(window));
+    const auto named = [&](const QString &name) { return Screen::findBy(window->contentItem(), "objectName", name); };
+    const auto at = [&](QQuickItem *i, double fx, double fy) {
+        return i->mapToScene(QPointF(i->width() * fx, i->height() * fy)).toPoint();
+    };
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    s.pos.entryKey(u"10000"_s);
+    REQUIRE(s.pos.openDrawerSession());
+    const auto order = [&](const QString &table, int burgers) {
+        REQUIRE(s.pos.selectTable(table) == app::PosService::TableNeedsGuests);
+        REQUIRE(s.pos.startCheck(core::CheckType::DineIn));
+        for (int i = 0; i < burgers; ++i) {
+            s.pos.addItem(u"bacon-burger"_s);
+            REQUIRE(s.pos.chooseOption(u"temperature"_s, 1));
+            REQUIRE(s.pos.chooseOption(u"side"_s, 0));
+            REQUIRE(s.pos.finishChoosing());
+        }
+    };
+    // Under $25: no signature.
+    order(u"T1"_s, 1);
+    REQUIRE(s.pos.tender(u"credit"_s));
+    REQUIRE(s.pos.closeCheck());
+    QTest::qWait(50);
+    CHECK_FALSE(s.pos.customerPrompt()[u"askingSignature"_s].toBool());
+    CHECK_FALSE(named(u"guestSigning"_s));
+
+    // Over it: the guest is asked, and Done waits for a signature.
+    order(u"T2"_s, 3);
+    REQUIRE(s.pos.tender(u"credit"_s));
+    REQUIRE(s.pos.closeCheck());
+    QTest::qWait(50);
+    CHECK(s.pos.customerPrompt()[u"askingSignature"_s].toBool());
+    QQuickItem *pad = named(u"signaturePad"_s);
+    REQUIRE(pad);
+    QTest::mouseClick(window, Qt::LeftButton, {}, at(named(u"signKey-done"_s), 0.5, 0.5));
+    QTest::qWait(30);
+    CHECK(s.pos.customerPrompt()[u"askingSignature"_s].toBool());   // nothing signed yet
+    QTest::mousePress(window, Qt::LeftButton, {}, at(pad, 0.2, 0.6));
+    for (int i = 1; i <= 10; ++i)
+        QTest::mouseMove(window, at(pad, 0.2 + i * 0.05, 0.6 - (i % 2) * 0.2), 5);
+    QTest::mouseRelease(window, Qt::LeftButton, {}, at(pad, 0.7, 0.6));
+    QTest::qWait(30);
+    QTest::mouseClick(window, Qt::LeftButton, {}, at(named(u"signKey-done"_s), 0.5, 0.5));
+    QTest::qWait(50);
+    CHECK_FALSE(s.pos.customerPrompt()[u"askingSignature"_s].toBool());
+    CHECK_FALSE(named(u"guestSigning"_s));
+    const core::Check &paid = s.pos.shared()->closedToday.back();
+    REQUIRE(paid.payments.size() == 1);
+    const std::string &sig = paid.payments[0].signature;
+    CHECK(sig.size() > 20);
+    CHECK(sig.find(';') == std::string::npos);   // one stroke
+    CHECK(sig.find(' ') != std::string::npos);
+    // Kept with the check, and a note of it.
+    REQUIRE(s.sink.checks.contains(paid.id));
+    CHECK(s.sink.checks.at(paid.id).payments[0].signature == sig);
+
+    // Nothing to sign for: refused; nor a scribble that isn't points.
+    CHECK_FALSE(s.pos.customerSign(u"1,2 3,4"_s));
+    order(u"T3"_s, 3);
+    REQUIRE(s.pos.tender(u"credit"_s));
+    CHECK_FALSE(s.pos.customerSign(u"<svg>"_s));
+    // A new check: the last one's ask isn't the next guest's.
+    REQUIRE(s.pos.closeCheck());
+    order(u"T4"_s, 1);
+    CHECK_FALSE(s.pos.customerPrompt()[u"askingSignature"_s].toBool());
 }
 
 TEST_CASE("UI: the kitchen display with a rush ticket and the all-day counts", "[flow][ui][kitchen]")
@@ -2344,6 +2424,10 @@ TEST_CASE("UI: kitchen tickets are late past what their items usually take", "[f
     };
     walk(s.window->contentItem());
     CHECK(late);
+    // How late, in the same minutes as every ticket: 20 against 12.
+    QQuickItem *time = Screen::findBy(s.window->contentItem(), "objectName", u"ticketTime"_s);
+    REQUIRE(time);
+    CHECK(time->property("text").toString() == u"+8m"_s);
     s.shot("75-kitchen-late");
 
     // Bumped: what it took (20 minutes) moves the usual time up.
@@ -6435,8 +6519,19 @@ TEST_CASE("UI: idle screens log out; messages show where they're meant to", "[fl
     REQUIRE(ok);
     CHECK(ok->isVisible());
     s.shot("20-message");
+    // The page moves down under the message, not covered by it: its top row
+    // (the floor's tabs, Quick Order) can still be touched.
+    QQuickItem *banner = s.window->findChild<QQuickItem *>(u"messageBanner"_s);
+    QQuickItem *page = s.window->findChild<QQuickItem *>(u"pageView"_s);
+    REQUIRE(banner);
+    REQUIRE(page);
+    const qreal bannerBottom = banner->mapToScene(QPointF(0, banner->height())).y();
+    CHECK(bannerBottom > 0);
+    CHECK(page->mapToScene(QPointF(0, 0)).y() >= bannerBottom);
     s.tapItem(ok);
     CHECK_FALSE(ok->isVisible());
+    QTest::qWait(50);
+    CHECK(page->mapToScene(QPointF(0, 0)).y() < bannerBottom);   // and back up once it's gone
     // A message for the kitchen screens doesn't show on the floor.
     REQUIRE(kitchen.sendMessage(u"kitchen"_s, u"Order up"_s));
     QTest::qWait(50);
@@ -7369,10 +7464,20 @@ TEST_CASE("Shift notes: left at End of Day, read by the next manager when they l
     CHECK(s.pos.handoff().isEmpty());
     s.pos.logout();
 
+    REQUIRE(s.pos.loginWithPin(u"1111"_s));               // Sam leaves everyone a message
+    REQUIRE(s.pos.sendMessage(u"all"_s, u"Patio closed tonight"_s));
+    s.pos.logout();
+
     REQUIRE(s.pos.loginWithPin(u"8888"_s));               // Alex, opening
     QTest::qWait(80);
     REQUIRE(s.pos.handoff().size() == 1);
     CHECK(s.pos.handoff().first().toMap()[u"text"_s].toString().contains(u"brisket"_s));
+    // One notice at a time: the message first, then the notes.
+    REQUIRE(by(u"messageOk"_s));
+    CHECK_FALSE(by(u"handoffRead"_s));
+    s.tapItem(by(u"messageOk"_s));
+    QTest::qWait(80);
+    CHECK_FALSE(by(u"messageOk"_s));
     REQUIRE(by(u"handoffRead"_s));                         // the sheet is up
     s.shot("handoff");
     s.tapItem(by(u"handoffRead"_s));
@@ -8305,7 +8410,7 @@ TEST_CASE("UI: Open Checks shows yours; All Checks shows everyone's, others' loc
     QTest::qWait(100);
     QQuickItem *hers = Screen::findBy(root, "text", rosas);
     REQUIRE(hers);
-    CHECK(Screen::findBy(root, "text", u"🔒"_s));             // locked for him
+    CHECK(Screen::findBy(root, "objectName", u"lockedIcon"_s));             // locked for him
     s.shot("open-checks-all");
     s.tapItem(hers);                                          // a manager's PIN is asked
     QTest::qWait(100);
@@ -12286,4 +12391,295 @@ TEST_CASE("UI: time to switch pages", "[.pagetime]")
                                                                                        ? s.c.property("zones").value<QAbstractItemModel *>()->rowCount() : -1)
                      + " zones");
         }
+}
+
+TEST_CASE("UI: Pay with no check open says what to do; its payment keys are dimmed until there is one", "[flow][ui][emptypay]")
+{
+    Screen s;
+    QQuickItem *root = s.window->contentItem();
+    const auto by = [&](const char *prop, const QString &value) { return Screen::findBy(root, prop, value); };
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    REQUIRE(s.c.jumpTo(u"settle"_s));
+    QTest::qWait(80);
+    REQUIRE(by("objectName", u"payNothingOpen"_s));
+    QQuickItem *cash = by("zoneId", u"tender-cash"_s);
+    QQuickItem *back = by("zoneId", u"done"_s);
+    REQUIRE(cash);
+    REQUIRE(back);
+    CHECK(cash->opacity() < 0.5);
+    CHECK(back->opacity() > 0.9);   // going back isn't a payment
+    REQUIRE(s.pos.startCheck(core::CheckType::Takeout));
+    REQUIRE(s.pos.addItem(u"cobb"_s));
+    QTest::qWait(80);
+    CHECK_FALSE(by("objectName", u"payNothingOpen"_s));
+    CHECK(by("zoneId", u"tender-cash"_s)->opacity() > 0.9);
+}
+
+TEST_CASE("UI: the new screens' menu: categories down the side, Find, a price on every item; found and ordered in one touch", "[flow][ui][touchmenu]")
+{
+    Screen s;
+    Layout l = seedLayout();
+    layout::Theme builtIn;
+    builtIn.extra.insert(u"styleId"_s, u"touch"_s);
+    REQUIRE(l.useStyle(u"touch"_s, builtIn));
+    s.c.replaceLayout(l);
+    QQuickItem *root = s.window->contentItem();
+    const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
+    REQUIRE(s.pos.loginWithPin(u"2222"_s));
+    REQUIRE(s.c.jumpTo(u"index-lunch"_s));
+    QTest::qWait(80);
+    // One step: the categories and the items on the same screen.
+    REQUIRE(by(u"menuRail"_s));
+    QQuickItem *find = by(u"menuFind"_s);
+    REQUIRE(find);
+    CHECK_FALSE(by(u"menuChips"_s));
+    // Typed: the whole menu looks; touched: on the check, and the field empties.
+    s.tapItem(find);
+    for (const char k : {'c', 'o', 'b'})
+        QTest::keyClick(s.window, k);
+    QTest::qWait(80);
+    QQuickItem *cobb = by(u"menuPrice-cobb"_s);
+    REQUIRE(cobb);
+    CHECK_FALSE(cobb->property("text").toString().isEmpty());
+    s.tapItem(cobb);
+    QTest::qWait(80);
+    REQUIRE(s.pos.lines().size() == 1);
+    CHECK(s.pos.lines()[0].toMap()[u"name"_s] == u"Cobb"_s);
+    CHECK(s.c.pageId() == u"modifiers"_s);   // its dressing asked (it must have one)
+    s.pos.finishChoosing();
+    REQUIRE(s.c.jumpTo(u"index-lunch"_s));
+    QTest::qWait(80);
+    find = by(u"menuFind"_s);
+    REQUIRE(find);
+    CHECK(find->property("text").toString().isEmpty());
+    s.shot("touch-menu");
+}
+
+TEST_CASE("UI: the new screens' No / Extra / Lite on the touched line open its choices", "[flow][ui][touchmenu][qualifiers]")
+{
+    Screen s;
+    Layout l = seedLayout();
+    layout::Theme builtIn;
+    builtIn.extra.insert(u"styleId"_s, u"touch"_s);
+    REQUIRE(l.useStyle(u"touch"_s, builtIn));
+    s.c.replaceLayout(l);
+    QQuickItem *root = s.window->contentItem();
+    const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
+    REQUIRE(s.pos.loginWithPin(u"2222"_s));
+    REQUIRE(s.pos.startCheck(core::CheckType::Takeout));
+    REQUIRE(s.pos.addItem(u"classic-burger"_s));
+    s.pos.finishChoosing();
+    REQUIRE(s.c.jumpTo(u"index-lunch"_s));
+    QTest::qWait(80);
+    // No row of them on the page: on the touched line.
+    CHECK_FALSE(s.c.activeLayout().page(u"index-lunch"_s)->zone(u"flow-no"_s));
+    s.pos.selectLine(s.pos.lines()[0].toMap()[u"id"_s].toLongLong());
+    QTest::qWait(80);
+    REQUIRE(by(u"lineQualifiers"_s));
+    s.tapItem(by(u"lineQualifier-no"_s));
+    QTest::qWait(120);
+    CHECK(s.pos.pendingQualifier() == u"no"_s);
+    CHECK(s.c.pageId() == u"modifiers"_s);
+    s.shot("touch-qualifiers");
+}
+
+TEST_CASE("UI: a phone's tab bar in the new screens: Tables, Order, Checks, Pay (once there's a check), More", "[flow][ui][tabbar]")
+{
+    Screen s(false, 412, 870, u"phone"_s);
+    Layout l = seedLayout();
+    layout::Theme builtIn;
+    builtIn.extra.insert(u"styleId"_s, u"touch"_s);
+    REQUIRE(l.useStyle(u"touch"_s, builtIn));
+    s.c.replaceLayout(l);
+    QQuickItem *root = s.window->contentItem();
+    const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
+    REQUIRE(s.pos.loginWithPin(u"2222"_s));
+    REQUIRE(s.c.jumpTo(u"tables"_s));
+    QTest::qWait(80);
+    REQUIRE(by(u"tab-tables"_s));
+    CHECK(by(u"tab-tables"_s)->property("on").toBool());
+    // Pay with nothing to pay: dimmed, and nowhere to go.
+    CHECK(by(u"tab-pay"_s)->opacity() < 0.5);
+    s.tapItem(by(u"tab-pay"_s));
+    QTest::qWait(80);
+    CHECK(s.c.pageId() == u"tables"_s);
+    // More: Takeout starts one, on the menu.
+    s.tapItem(by(u"tab-more"_s));
+    QTest::qWait(80);
+    REQUIRE(by(u"tabMoreSheet"_s));
+    CHECK_FALSE(by(u"tabMore-manager"_s));   // a server: not theirs
+    s.tapItem(by(u"tabMore-takeout"_s));
+    QTest::qWait(120);
+    CHECK(s.pos.hasCheck());
+    CHECK(s.c.pageKind() == u"index"_s);
+    CHECK_FALSE(by(u"tabMoreSheet"_s));
+    REQUIRE(by(u"tab-order"_s));
+    CHECK(by(u"tab-order"_s)->property("on").toBool());
+    CHECK(by(u"tab-pay"_s)->opacity() > 0.9);
+    s.tapItem(by(u"tab-pay"_s));
+    QTest::qWait(120);
+    CHECK(s.c.pageKind() == u"settle"_s);
+    s.shot("touch-tabbar");
+    // Daylight (a patio's handhelds): the same screens, light.
+    for (const app::Look &k : app::builtInLooks())
+        if (k.id == u"light")
+            app::applyLook(l.theme, k);
+    s.c.replaceLayout(l);
+    QTest::qWait(80);
+    REQUIRE(by(u"tab-pay"_s));
+    CHECK(by(u"tab-pay"_s)->property("on").toBool());
+    REQUIRE(by(u"numPadDisplay"_s));   // the amount box light too, not a black box
+    CHECK(by(u"numPadDisplay"_s)->property("color").value<QColor>().lightnessF() > 0.5);
+    s.shot("touch-tabbar-light");
+    REQUIRE(s.c.jumpTo(u"tables"_s));
+    QTest::qWait(80);
+    s.shot("touch-tables-light");
+}
+
+TEST_CASE("UI: Hand to Guest on a handheld: the guest tips, pays by card, signs, picks a receipt; the server's PIN takes it back", "[flow][ui][handtoguest]")
+{
+    Screen s(false, 412, 870, u"phone"_s);
+    s.pos.shared()->settings.signature = "always";
+    Layout l = seedLayout();
+    layout::Theme builtIn;
+    builtIn.extra.insert(u"styleId"_s, u"touch"_s);
+    REQUIRE(l.useStyle(u"touch"_s, builtIn));
+    s.c.replaceLayout(l);
+    QQuickItem *root = s.window->contentItem();
+    const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
+    REQUIRE(s.pos.loginWithPin(u"2222"_s));
+    REQUIRE(s.pos.startCheck(core::CheckType::Takeout));
+    s.pos.addItem(u"cobb"_s);
+    for (const QVariant &g : s.pos.choosingInfo()[u"groups"_s].toList())
+        if (!g.toMap()[u"done"_s].toBool())
+            s.pos.chooseOption(g.toMap()[u"id"_s].toString(), 0);
+    s.pos.finishChoosing();
+    REQUIRE(s.c.jumpTo(u"settle"_s));
+    QTest::qWait(100);
+    CHECK_FALSE(by(u"guestHandoff"_s));
+    s.shot("hand-to-guest-pay");
+    s.tapItem(Screen::findBy(root, "label", u"Hand to Guest"_s));
+    QTest::qWait(100);
+    QQuickItem *guest = by(u"guestHandoff"_s);
+    REQUIRE(guest);
+    CHECK(s.pos.customerPrompt()[u"askingTip"_s].toBool());
+    CHECK_FALSE(by(u"guestPay"_s));   // a tip first
+    s.shot("hand-to-guest-tip");
+    // The guest: 20%, then Pay.
+    s.tapItem(Screen::findBy(guest, "text", u"20%"_s));
+    QTest::qWait(80);
+    REQUIRE(by(u"guestPay"_s));
+    s.tapItem(by(u"guestPay"_s));
+    QTest::qWait(120);
+    CHECK_FALSE(s.pos.hasCheck());
+    const core::Check &paid = s.pos.shared()->closedToday.back();
+    REQUIRE(paid.payments.size() == 1);
+    CHECK(paid.payments[0].tip.cents() > 0);
+    // Their signature, then a receipt.
+    QQuickItem *pad = by(u"signaturePad"_s);
+    REQUIRE(pad);
+    const auto at = [&](QQuickItem *i, double fx, double fy) { return i->mapToScene(QPointF(i->width() * fx, i->height() * fy)).toPoint(); };
+    QTest::mousePress(s.window, Qt::LeftButton, {}, at(pad, 0.2, 0.5));
+    for (int i = 1; i <= 8; ++i)
+        QTest::mouseMove(s.window, at(pad, 0.2 + i * 0.07, 0.5 - (i % 2) * 0.2), 5);
+    QTest::mouseRelease(s.window, Qt::LeftButton, {}, at(pad, 0.76, 0.5));
+    s.shot("hand-to-guest-sign");
+    s.tapItem(by(u"signKey-done"_s));
+    QTest::qWait(80);
+    CHECK_FALSE(s.pos.shared()->closedToday.back().payments[0].signature.empty());
+    s.tapItem(Screen::findBy(guest, "text", u"No receipt"_s));
+    QTest::qWait(60);
+    // Still theirs: a guest's PIN isn't one; the server's gives it back.
+    s.tapItem(by(u"guestStaff"_s));
+    QTest::qWait(60);
+    for (const char *k : {"9", "9", "9", "9", "OK"})
+        s.tapItem(by(u"guestStaffKey-"_s + QString::fromLatin1(k)));
+    QTest::qWait(60);
+    CHECK(s.pos.customerPrompt()[u"handedToGuest"_s].toBool());
+    for (const char *k : {"2", "2", "2", "2", "OK"})
+        s.tapItem(by(u"guestStaffKey-"_s + QString::fromLatin1(k)));
+    QTest::qWait(80);
+    CHECK_FALSE(s.pos.customerPrompt()[u"handedToGuest"_s].toBool());
+    CHECK_FALSE(by(u"guestHandoff"_s));
+}
+
+TEST_CASE("UI: Hand to Guest with a card reader: the guest's card goes to the reader, and their paid check closes", "[flow][ui][handtoguest][cards]")
+{
+    Screen s(false, 412, 870, u"phone"_s);
+    Layout l = seedLayout();
+    layout::Theme builtIn;
+    builtIn.extra.insert(u"styleId"_s, u"touch"_s);
+    REQUIRE(l.useStyle(u"touch"_s, builtIn));
+    s.c.replaceLayout(l);
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    REQUIRE(s.pos.adminSave(u"terminals"_s, -1, {{u"name"_s, s.pos.terminalName()}, {u"cardReader"_s, u"simulated"_s}}));
+    s.pos.shared()->settings.stripeSecretKey.clear();   // a pretend reader: a store without Stripe
+    CardReader *reader = s.c.cardReader();
+    REQUIRE(reader->kind() == u"simulated"_s);
+    reader->setSimulatedDelay(300);
+    QQuickItem *root = s.window->contentItem();
+    const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
+    REQUIRE(s.pos.startCheck(core::CheckType::Takeout));
+    REQUIRE(s.pos.addItem(u"coffee"_s));
+    REQUIRE(s.c.jumpTo(u"settle"_s));
+    QTest::qWait(80);
+    s.tapItem(Screen::findBy(root, "label", u"Hand to Guest"_s));
+    QTest::qWait(80);
+    QQuickItem *guest = by(u"guestHandoff"_s);
+    REQUIRE(guest);
+    s.tapItem(Screen::findBy(guest, "text", u"18%"_s));
+    QTest::qWait(60);
+    s.tapItem(by(u"guestPay"_s));
+    QTest::qWait(60);
+    REQUIRE(by(u"cardWait"_s));          // the reader takes it: nothing is paid until it says so
+    CHECK(s.pos.payments().isEmpty());
+    CHECK(s.pos.hasCheck());
+    QTest::qWait(600);
+    CHECK_FALSE(by(u"cardWait"_s));
+    CHECK_FALSE(s.pos.hasCheck());        // approved: closed (the guest's), no setting needed
+    const core::Check &paid = s.pos.shared()->closedToday.back();
+    REQUIRE(paid.payments.size() == 1);
+    CHECK(paid.payments[0].processor == "simulated");
+    CHECK(paid.payments[0].tip.cents() > 0);
+    CHECK(Screen::findBy(guest, "text", u"No receipt"_s));   // on to their receipt
+}
+
+TEST_CASE("UI: Manager: Try the New Screens, and Leave them for the screens the store had", "[flow][ui][style][newscreens]")
+{
+    Screen s;
+    const std::string before = s.pos.shared()->settings.style == "touch" ? std::string("modern") : s.pos.shared()->settings.style;
+    s.pos.shared()->settings.style = before;
+    QQuickItem *root = s.window->contentItem();
+    const auto key = [&](const QString &label) { return Screen::findBy(root, "label", label); };
+    // A server can't.
+    REQUIRE(s.pos.loginWithPin(u"2222"_s));
+    CHECK_FALSE(s.pos.setNewScreens(true));
+    CHECK(s.pos.shared()->settings.style == before);
+    s.pos.logout();
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    REQUIRE(s.c.jumpTo(u"manager"_s));
+    QTest::qWait(80);
+    REQUIRE(key(u"Try the New Screens"_s));
+    CHECK_FALSE(key(u"Leave the New Screens"_s));
+    s.tapItem(key(u"Try the New Screens"_s));
+    QTest::qWait(80);
+    CHECK(s.pos.shared()->settings.style == "touch");
+    CHECK(s.pos.shared()->settings.styleBefore == before);
+    // (The store's screens take the style as main.cpp does: here, by hand.)
+    Layout l = seedLayout();
+    layout::Theme builtIn;
+    builtIn.extra.insert(u"styleId"_s, u"touch"_s);
+    REQUIRE(l.useStyle(u"touch"_s, builtIn));
+    s.c.replaceLayout(l);
+    REQUIRE(s.c.jumpTo(u"manager"_s));
+    QTest::qWait(80);
+    CHECK_FALSE(key(u"Try the New Screens"_s));
+    REQUIRE(key(u"Leave the New Screens"_s));
+    s.tapItem(key(u"Leave the New Screens"_s));
+    QTest::qWait(80);
+    CHECK(s.pos.shared()->settings.style == before);
+    // Saved with the store: read back the same.
+    const QJsonObject saved = app::toJson(s.pos.shared()->settings);
+    CHECK(saved.value(u"style"_s).toString().toStdString() == before);
+    CHECK(saved.value(u"styleBefore"_s).toString().toStdString() == before);
 }

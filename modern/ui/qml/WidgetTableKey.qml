@@ -11,10 +11,10 @@ Item {
     readonly property var keys: [
         { name: qsTr("Free"), color: zone ? (zone.st.keyFill ?? Ui.button) : Ui.button, edge: Ui.muted },
         { name: qsTr("Yours"), color: zone ? zone.statusColor("tableMine", Ui.go) : Ui.go },
-        { name: qsTr("Someone else's"), color: zone ? zone.statusColor("tableOpen", "#a86a12") : "#a86a12" },
+        { name: qsTr("Someone else's"), color: zone ? zone.statusColor("tableOpen", "#4f5d73") : "#4f5d73" },
         { name: qsTr("The one you're on"), color: zone ? zone.statusColor("tableCurrent", Ui.accent) : Ui.accent },
         { name: qsTr("Reserved"), color: zone ? zone.statusColor("tableReserved", "#5b4aa8") : "#5b4aa8" },
-        { name: qsTr("Needs bussing"), color: zone ? zone.statusColor("tableDirty", "#7a3b3b") : "#7a3b3b" }
+        { name: qsTr("Needs bussing"), color: zone ? zone.statusColor("tableDirty", "#8a5a14") : "#8a5a14" }
     ].concat(zone && zone.props && zone.props.long === false ? []
              : [{ name: qsTr("Seated long"), color: "transparent", edge: zone ? zone.statusColor("tableLong", "#ff4d4d") : "#ff4d4d" }])
       .concat([{ name: qsTr("Check on it"), color: "transparent", edge: zone ? zone.statusColor("tableWaiting", "#ff9f1a") : "#ff9f1a" }])

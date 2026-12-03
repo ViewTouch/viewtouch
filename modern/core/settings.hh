@@ -369,9 +369,12 @@ struct PosSettings {
     // A phone (handheld) whose screen was off this long asks for a PIN again
     // (its check comes back when they log in). -1: never.
     int phoneLockSeconds = 30;
-    // How every screen looks: "classic" (raised buttons, textures) or
-    // "modern" (flat, bordered, the Inter font). See Layout::useStyle.
+    // How every screen looks: "classic" (raised buttons, textures),
+    // "modern" (flat, bordered, the Inter font) or "touch" (New Screens:
+    // Modern's look, its own pages for the menu, the check and the
+    // handhelds). See Layout::useStyle.
     std::string style = "classic";
+    std::string styleBefore;   // the style before Try the New Screens (Leave goes back to it)
     // Keys' and labels' text: plain ("none" or empty), raised ("embossed")
     // or with an edge ("outline"). A screen's or a person's own wins.
     std::string textEffect;
@@ -557,6 +560,11 @@ struct PosSettings {
     std::vector<StripeReader> stripeReaders;
     std::string stripeLocation;
     std::string cardTipOn;
+    // The guest signs on the screen for a card payment: "never" (the
+    // usual), "over" (at signatureOver or more, the tip in) or "always".
+    // Kept on the payment, printed on the merchant's copy.
+    std::string signature = "never";
+    std::int64_t signatureOver = 2500;   // cents
     // Messages posted until a time (the original's Expire Messages): every
     // screen shows them, to each person, until then.
     struct Notice {

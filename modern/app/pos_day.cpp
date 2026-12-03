@@ -1095,6 +1095,7 @@ bool PosService::askForTip()
     if (!c)
         return fail(tr("No check is open."));
     tipChoice_ = {true, false, false, 0, {}, c->id};
+    signatureAsk_ = {};   // (a signature never given for an earlier check isn't asked for now)
     emit notice(tr("The guest is choosing a tip"));
     emit checkChanged();
     return true;
@@ -1165,8 +1166,17 @@ QVariantMap PosService::customerPrompt() const
         {u"tip"_s, mine && tipChoice_.chosen ? format(tipFor(*c)) : QString()},
         {u"choices"_s, choices}, {u"loyalty"_s, loyalty}, {u"slides"_s, slides},
         {u"logo"_s, qs(s_->settings.displayLogo)}, {u"accent"_s, qs(s_->settings.displayAccent)},
-        {u"canText"_s, bool(s_->sendText) && !s_->settings.textWebhook.empty()},
+        {u"canText"_s, bool(s_->sendText) && !s_->settings.textWebhook.empty() && s_->settings.style != "touch"},   // (the new screens: printed only)
         {u"label"_s, c ? qs(c->label) : QString()}, {u"checkId"_s, c ? qint64(c->id) : 0},
+        // A card payment to sign for (the check may be closed already).
+        {u"askingSignature"_s, signatureAsk_.checkId != 0},
+        {u"handedToGuest"_s, guestHolds_ != 0},
+        // What's left for the guest to pay ("" nothing).
+        {u"due"_s, [&] {
+             const Money left = c ? c->totals(s_->settings.tax).balance : Money();
+             return left.cents() > 0 ? format(left) : QString();
+         }()},
+        {u"signAmount"_s, signatureAsk_.checkId != 0 ? format(signatureAsk_.amount) : QString()},
     };
 }
 

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "index-dinner-touch",
+  "name": "Dinner (new screens)",
+  "kind": "index",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "grid": 8,
+  "variantOf": "index-dinner",
+  "templateId": "order-template",
+  "mealPeriod": "dinner",
+  "inStyle": "touch",
+  "zones": [
+    {
+      "id": "menu",
+      "kind": "menuGrid",
+      "rect": {
+        "x": 592,
+        "y": 8,
+        "w": 1312,
+        "h": 948
+      },
+      "shape": "rect",
+      "behavior": "none",
+      "props": {
+        "rail": true,
+        "find": true,
+        "prices": true
+      }
+    }
+  ]
+}

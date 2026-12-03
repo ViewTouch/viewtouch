@@ -231,6 +231,7 @@ QVariantList PosService::adminRecords(const QString &panel)
              {u"surchargePercent"_s, double(s_->settings.surchargeBp) / 100.0},
              {u"cashDiscountPercent"_s, double(s_->settings.cashDiscountBp) / 100.0},
              {u"cardTipOn"_s, qs(s_->settings.cardTipOn)},
+             {u"signature"_s, qs(s_->settings.signature)}, {u"signatureOver"_s, double(s_->settings.signatureOver) / 100.0},
              {u"tipPercents"_s, [&] { QStringList l; for (int p : s_->settings.tipPercents) l << QString::number(p); return l.join(u", "_s); }()},
              {u"tableReadyText"_s, qs(s_->settings.tableReadyText)}, {u"orderReadyText"_s, qs(s_->settings.orderReadyText)}, {u"textWebhook"_s, qs(s_->settings.textWebhook)},
              {u"paidBreaks"_s, s_->settings.paidBreaks}, {u"overtimeDailyHours"_s, s_->settings.overtimeDailyHours},

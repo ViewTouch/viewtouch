@@ -109,10 +109,10 @@ Item {
         }
     }
 
-    function elapsed(sentAt) {
-        const s = Math.max(0, Math.floor((now - sentAt) / 1000))
-        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
-    }
+    // Minutes since it was sent: one way of saying time on every ticket
+    // ("13m"; "13m / 15m" against what it should take; late: "+5m").
+    function minutesSince(sentAt) { return Math.max(0, Math.floor((now - sentAt) / 60000)) }
+    function elapsed(sentAt) { return qsTr("%1m").arg(minutesSince(sentAt)) }
     // Green, then yellow after the store's warn minutes, red when late.
     function ageColor(ticket) {
         const minutes = (now - ticket.sentAt) / 60000
@@ -750,10 +750,11 @@ Item {
                         Text {
                             textFormat: Text.PlainText
                             anchors.right: parent.right
+                            objectName: "ticketTime"
                             text: w.expo && card.ticket.ready ? qsTr("READY")
+                                : timeText.late ? qsTr("+%1m").arg(w.minutesSince(card.ticket.sentAt) - (card.ticket.lateMinutes ?? 15))
                                 : w.elapsed(card.ticket.sentAt)
-                                  + ((card.ticket.targetMinutes ?? 0) > 0 && !timeText.late
-                                     ? " / " + qsTr("%1m").arg(card.ticket.targetMinutes) : "")
+                                  + ((card.ticket.targetMinutes ?? 0) > 0 ? " / " + qsTr("%1m").arg(card.ticket.targetMinutes) : "")
                             color: card.headInk
                             font.family: w.face
                             font.pixelSize: (timeText.late ? 24 : 26) * w.k

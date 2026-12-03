@@ -540,6 +540,11 @@ QVariantList PosService::adminFieldsAll(const QString &panel)
             with(field(u"cardTipOn"_s, tr("Card tips are asked on"), u"enum"_s,
                        tr("The card reader's screen needs tipping turned on in Stripe (Dashboard -> Terminal -> Configurations).")),
                  u"options"_s, options({{"", "The customer display (Ask Guest for Tip)"}, {"reader", "The card reader beside the register"}})),
+            with(field(u"signature"_s, tr("The guest signs for a card"), u"enum"_s,
+                       tr("On the customer display or the handheld, after the card. Printed on the receipt.")),
+                 u"options"_s, options({{"never", "Never"}, {"over", "At or over an amount"}, {"always", "Always"}})),
+            field(u"signatureOver"_s, tr("Signing: at or over"), u"money"_s,
+                  tr("With \"At or over an amount\": the card's payment and its tip.")),
             with(with(field(u"screenSaverMinutes"_s, tr("Dim the screen after (minutes)"), u"int"_s,
                             tr("Untouched screens dim; a touch wakes them (and does nothing else). 0 = never. "
                                "Kitchen, bar and expo screens stay on.")), u"min"_s, 0), u"max"_s, 240),
@@ -552,8 +557,10 @@ QVariantList PosService::adminFieldsAll(const QString &panel)
             with(field(u"style"_s, tr("Style"), u"enum"_s,
                        tr("How every screen looks. Classic: raised buttons and textures, as ViewTouch always looked. "
                           "Modern: flat buttons with thin borders, calm colors and a modern font. "
+                          "New Screens: Modern's look with the menu, the check and the handhelds' screens made over "
+                          "(pages you changed yourself stay as you made them). "
                           "Switch back any time: your buttons, pages and colors stay as they are in each.")),
-                 u"options"_s, options({{"classic", "Classic"}, {"modern", "Modern"}})),
+                 u"options"_s, options({{"classic", "Classic"}, {"modern", "Modern"}, {"touch", "New Screens"}})),
             with(field(u"textEffect"_s, tr("Text effect"), u"enum"_s,
                        tr("The words on keys, menu buttons and labels: plain, raised (embossed) or with an edge (outline). "
                           "A screen or a person can have their own.")),

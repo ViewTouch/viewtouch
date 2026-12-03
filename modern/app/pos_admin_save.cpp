@@ -443,6 +443,8 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             // Legacy (the original ViewTouch's pages) is gone: Modern in its place.
             if (const QString style = record.value(u"style"_s).toString(); style == u"modern" || style == u"legacy")
                 s_->settings.style = "modern";
+            else if (style == u"touch")
+                s_->settings.style = "touch";
             else
                 s_->settings.style = "classic";
         }
@@ -617,6 +619,14 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             s_->settings.offlineCards = record.value(u"offlineCards"_s).toBool();
             setStripeOffline(s_->settings.offlineCards);   // the readers follow
         }
+        if (record.contains(u"signature"_s)) {
+            const QString sign = record.value(u"signature"_s).toString();
+            if (sign != u"never" && sign != u"over" && sign != u"always")
+                return fail(tr("Choose when guests sign."));
+            s_->settings.signature = ss(sign);
+        }
+        if (record.contains(u"signatureOver"_s))
+            s_->settings.signatureOver = std::max<std::int64_t>(0, std::llround(number(record, u"signatureOver") * 100.0));
         if (record.contains(u"cardTipOn"_s)) {
             const QString on = record.value(u"cardTipOn"_s).toString();
             if (on != u"reader" && !on.isEmpty())

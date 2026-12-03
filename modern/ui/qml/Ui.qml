@@ -27,6 +27,9 @@ QtObject {
     readonly property color go: theme.go ?? "#1f8a4c"                // OK, done, start
     readonly property color goDark: theme.goDark ?? "#1f6b40"        // the same, quieter
     readonly property string font: theme.font ?? "DejaVu Sans"
+    // A light look (Daylight, a light one from the logo): icons and shadows
+    // drawn for a light page.
+    readonly property bool isLight: theme.light ?? false
 
     // Whoever is here: their text size (1 = 100%) and text effect, and color-safe colors.
     property real textScale: 1

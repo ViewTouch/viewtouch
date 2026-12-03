@@ -69,7 +69,7 @@ void PosService::offerReceipt(const Check &c, bool choosePrinter)
     receiptOffer_ = {{u"checkId"_s, qint64(c.id)}, {u"label"_s, qs(c.label)},
                      {u"total"_s, format(c.totals(s_->settings.tax).total)},
                      {u"printers"_s, receiptPrinters()}, {u"choosePrinter"_s, choosePrinter},
-                     {u"canEmail"_s, std::ranges::any_of(c.payments, stripeCard)}, {u"email"_s, email}};
+                     {u"canEmail"_s, s_->settings.style != "touch" && std::ranges::any_of(c.payments, stripeCard)}, {u"email"_s, email}};
     emit sessionChanged();
 }
 

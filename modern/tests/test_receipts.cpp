@@ -146,6 +146,7 @@ TEST_CASE("Receipts: printed or offered after paying, per terminal", "[receipts]
 TEST_CASE("Receipts: Stripe emails the receipt for a card from a Stripe reader", "[receipts][cards]")
 {
     PosShared shared(store("", "ask"), nullptr);
+    shared.settings.style = "modern";   // (the new screens print receipts only)
     shared.settings.stripeSecretKey = "sk_test_x";
     QStringList calls;
     shared.stripeCall = [&](const QString &method, const QString &path, const QString &form,

@@ -158,7 +158,7 @@ inline QVariantList storeSections(const QVariantList &fields)
         {"togo", PosService::tr("Takeout and delivery"),
          {"requireOrderName", "takeoutMinutes", "deliveryMinutes", "minutesPerOrderWaiting", "deliveryFee", "deliveryFeeToDriver"}},
         {"cards", PosService::tr("Cards"),
-         {"stripeSecretKey", "cardCurrency", "cardTipOn", "surchargePercent", "cashDiscountPercent", "tabHold", "offlineCards",
+         {"stripeSecretKey", "cardCurrency", "cardTipOn", "signature", "signatureOver", "surchargePercent", "cashDiscountPercent", "tabHold", "offlineCards",
           "offlineCardMax", "offlineCardTotal"}},
         {"screens", PosService::tr("Screens"), {"style", "textEffect", "screenSaverMinutes", "autoLogoutMinutes", "phoneLockSeconds", "screensUpdate", "tableLongMinutes", "orderWaitMinutes", "checkBackMinutes", "sendToTables", "closeWhenPaid", "fastCash", "idCheck", "idAge"}},
         {"display", PosService::tr("Customer display"), {"displayAccent", "displaySlides"}},

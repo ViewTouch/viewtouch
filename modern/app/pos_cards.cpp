@@ -113,6 +113,7 @@ bool PosService::recordCardPayment(const QVariantMap &r)
     if (!addCardPayment(r))
         return false;
     checkCardWithStripe(r.value(u"reference"_s).toString(), r.value(u"amountCents"_s).toLongLong());
+    closeForGuest();
     return true;
 }
 
@@ -249,6 +250,7 @@ bool PosService::addCardPayment(const QVariantMap &r)
     paid.funding = ss(funding);
     if (offline)
         paid.offline = "waiting";
+    askSignature(c, paid);
     const QString card = cardText(paid);
     noteEvent(c, (offline ? tr("Card taken offline (sent to Stripe when the internet is back): %1 %2%3")
                           : tr("Card approved: %1 %2%3"))
@@ -262,6 +264,56 @@ bool PosService::addCardPayment(const QVariantMap &r)
     }
     emit notice(tr("Approved: %1").arg(card.isEmpty() ? format(charged) : card + u"  "_s + format(charged)));
     changed(c);
+    return true;
+}
+
+// --- the guest's signature --------------------------------------------------------------
+
+void PosService::askSignature(const Check &c, const Payment &p)
+{
+    const std::string &when = s_->settings.signature;
+    if (p.kind != TenderKind::Card || c.training || when == "never"
+        || (when == "over" && (p.amount + p.tip).cents() < s_->settings.signatureOver))
+        return;
+    signatureAsk_ = {c.id, p.id, p.amount + p.tip};
+    emit checkChanged();
+}
+
+bool PosService::customerSign(const QString &strokes)
+{
+    if (signatureAsk_.checkId == 0)
+        return fail(tr("No signature was asked for."));
+    // Points on the pad, nothing else, and not a book of them.
+    static const QRegularExpression shape(u"^(-|[0-9, ;]{3,24000})$"_s);
+    if (!shape.match(strokes).hasMatch())
+        return fail(tr("That signature can't be kept."));
+    Check *c = nullptr;
+    bool closed = false;
+    if (auto it = s_->open.find(signatureAsk_.checkId); it != s_->open.end())
+        c = &it->second;
+    for (Check &x : s_->closedToday)
+        if (!c && x.id == signatureAsk_.checkId) {
+            c = &x;
+            closed = true;
+        }
+    Payment *p = nullptr;
+    if (c)
+        for (Payment &x : c->payments)
+            if (x.id == signatureAsk_.paymentId)
+                p = &x;
+    signatureAsk_ = {};
+    if (!c || !p) {
+        emit checkChanged();
+        return fail(tr("That payment is gone."));
+    }
+    p->signature = ss(strokes);
+    noteEvent(*c, strokes == u"-" ? tr("Signature skipped") : tr("Signed on screen"), "pay");
+    // (A paid check is only kept: nothing on it is worked out again.)
+    if (!closed)
+        changed(*c);
+    else if (s_->sink)
+        s_->sink->saveCheck(*c);
+    emit checkChanged();
     return true;
 }
 
@@ -731,6 +783,8 @@ void PosService::counterPaid(const QString &pi)
                          {u"surchargeCents"_s, counter_.value(u"surchargePaid"_s).toLongLong()}};
         // On the check even if the register logged out meanwhile: the money was taken.
         const bool ok = addCardPayment(paid);
+        if (ok)
+            closeForGuest();
         counterDone(ok ? QString() : tr("The card was approved (%1) but isn't on the check: add it by hand or refund it in Stripe.").arg(pi));
     });
 }
@@ -835,6 +889,65 @@ void PosService::pairCounterReader(const QVariantMap &record)
             use(location.value(u"id").toString());
         });
     });
+}
+
+// --- the handheld in the guest's hands ---------------------------------------------------
+
+bool PosService::handToGuest()
+{
+    if (!require(perm::Settle, tr("Handing the check to the guest")))
+        return false;
+    const Check *c = currentCheck();
+    if (!c)
+        return fail(tr("No check is open."));
+    if (c->totals(s_->settings.tax).balance.cents() <= 0)
+        return fail(tr("Nothing is left to pay on this check."));
+    guestHolds_ = c->id;
+    if (!(tipChoice_.asked && tipChoice_.checkId == c->id && tipChoice_.chosen))
+        askForTip();
+    emit checkChanged();
+    return true;
+}
+
+bool PosService::setNewScreens(bool on)
+{
+    if (!require(perm::Manager, tr("Changing the store's screens")))
+        return false;
+    const std::string was = s_->settings.style;
+    if (on == (was == "touch"))
+        return true;
+    const std::string to = on ? std::string("touch") : (s_->settings.styleBefore.empty() ? std::string("modern") : s_->settings.styleBefore);
+    if (on)
+        s_->settings.styleBefore = was;
+    // As Store Settings -> Screens -> Style does it: saved, every screen told.
+    if (!adminSave(u"store"_s, -1, {{u"style"_s, qs(to)}})) {
+        s_->settings.styleBefore = on ? std::string() : s_->settings.styleBefore;
+        return false;
+    }
+    emit notice(on ? tr("The new screens are on. Leave the New Screens (Manager) goes back.") : tr("Back to the screens you had."));
+    return true;
+}
+
+void PosService::closeForGuest()
+{
+    const Check *c = currentCheck();
+    if (guestHolds_ == 0 || !c || c->id != guestHolds_ || c->totals(s_->settings.tax).balance.cents() > 0)
+        return;
+    closeCheck();
+}
+
+bool PosService::backFromGuest(const QString &pin)
+{
+    if (guestHolds_ == 0)
+        return true;
+    const Employee *e = employeeByPin(pin);
+    const Employee *me = user();
+    if (!e || !e->active || !(me && e->id == me->id) && !e->can(perm::Manager))
+        return fail(pinRefused(tr("Their own PIN, or a manager's, takes the screen back.")));
+    guestHolds_ = 0;
+    signatureAsk_ = {};
+    emit checkChanged();
+    return true;
 }
 
 } // namespace vt::app

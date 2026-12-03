@@ -50,7 +50,7 @@ Item {
                 height: Math.max(w.unit * 3, w.zone ? w.zone.touch(64) : 0)
                 radius: 10
                 color: modelData.state === "cleaning" ? w.zone.statusColor("tableCleaning", "#3b6f7a")
-                     : modelData.late ? "#8a4b12" : w.zone.statusColor("tableDirty", "#7a3b3b")
+                     : modelData.late ? "#8a4b12" : w.zone.statusColor("tableDirty", "#8a5a14")
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: w.unit * 0.8

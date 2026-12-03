@@ -166,8 +166,12 @@ if(Qt6_FOUND)
             ui/qml/JoinWindow.qml
             ui/qml/StationWindow.qml
             ui/qml/StationIcon.qml
+            ui/qml/Icon.qml
+            ui/qml/IconPaths.js
             ui/qml/PicturePicker.qml
             ui/qml/HandoffSheet.qml
+            ui/qml/SignaturePad.qml
+            ui/qml/GuestHandoff.qml
             ui/qml/StressPanel.qml
             ui/qml/PageView.qml
             ui/qml/ZoneItem.qml
@@ -198,6 +202,7 @@ if(Qt6_FOUND)
             ui/qml/WidgetStaffPicker.qml
             ui/qml/WidgetCheckHistory.qml
             ui/qml/WidgetModifierPicker.qml
+            ui/qml/WidgetTabBar.qml
             ui/qml/WidgetSoldOutList.qml
             ui/qml/WidgetTruckOrders.qml
             ui/qml/TouchScrollBar.qml

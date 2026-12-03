@@ -8,6 +8,10 @@ import QtQuick.Layouts
 // empty for all; props.columns; props.photos: show item photos;
 // props.search: the items whose name has what's typed (the Find page);
 // props.popular: today's best sellers, most sold first (the Popular page).
+// The new screens' one-step menu: props.rail (the categories down the left,
+// whatever the style), props.find (a Find field over the items: what's typed
+// looks through the whole menu) and props.prices (every item's price, even
+// in a category that hides them).
 Item {
     id: w
     property ZoneItem zone
@@ -16,9 +20,15 @@ Item {
     // Columns: set by the page (0: as many as fit; see MenuButtons).
     readonly property int setColumns: zone && zone.props && zone.props.columns > 0 ? zone.props.columns : 0
     readonly property bool pagePhotos: zone && zone.props && zone.props.photos === true
-    readonly property bool search: zone && zone.props && zone.props.search === true
+    readonly property bool findField: zone && zone.props && zone.props.find === true
+    readonly property bool alwaysPrices: zone && zone.props && zone.props.prices === true
+    // What's typed in the Find field (props.find); emptied once an item is ordered.
+    property string query: ""
+    readonly property bool finding: findField && query.trim() !== ""
+    readonly property bool search: (zone && zone.props && zone.props.search === true) || finding
     readonly property bool popular: zone && zone.props && zone.props.popular === true
-    readonly property string typed: pos && search ? pos.textEntry.trim().toLowerCase() : ""
+    readonly property string typed: !pos ? "" : finding ? query.trim().toLowerCase()
+                                  : search ? pos.textEntry.trim().toLowerCase() : ""
     readonly property string face: zone.st.font ?? Ui.font
 
     readonly property var items: pos ? pos.menuItems.filter(i => !i.modifier) : []
@@ -90,11 +100,12 @@ Item {
         return items.map(i => ({ item: i, rank: rank(i) })).filter(x => x.rank >= 0)
                     .sort((a, b) => a.rank - b.rank || a.item.name.localeCompare(b.item.name)).map(x => x.item)
     }
+    // ★ and ♥ as words (on the chips and the top tabs), or with their icon (the rail).
     function title(f) {
         if (f === "★")
-            return qsTr("★ Favorites")
+            return rail ? qsTr("Favorites") : qsTr("★ Favorites")
         if (f === "♥")
-            return qsTr("♥ Mine")
+            return rail ? qsTr("Mine") : qsTr("♥ Mine")
         const name = categoryOf(f).name ?? ""
         return f === "" ? qsTr("Other") : qsTranslate("Page", name !== "" ? name : f.charAt(0).toUpperCase() + f.slice(1))
     }
@@ -119,8 +130,9 @@ Item {
     }
     // The style's "menuTabs": "rail" puts the categories in a column down the
     // left (Modern on a register); else in rows across the top.
-    readonly property bool rail: !phone && zone && zone.st.menuTabs === "rail"
-    readonly property bool showTabs: !search && !popular && fixedFamily === "" && families.length > 1
+    readonly property bool rail: !phone && zone && ((zone.props && zone.props.rail === true) || zone.st.menuTabs === "rail")
+    // (Finding: the rail stays, so a touch on a category goes back to it.)
+    readonly property bool showTabs: (!search || finding) && !popular && fixedFamily === "" && families.length > 1
     readonly property bool mayArrange: pos !== null && pos.loggedIn && pos.can("manager") && !search && !popular
 
     // Rush Radar: which stations are about to back up, and which aren't
@@ -286,8 +298,11 @@ Item {
                             width: railColumn.width
                             height: railList.keyH
                             text: ""
-                            accent: modelData === w.family
-                            onClicked: w.zone.controller.menuCategory = modelData
+                            accent: modelData === w.family && !w.finding
+                            onClicked: {
+                                w.query = ""
+                                w.zone.controller.menuCategory = modelData
+                            }
                             readonly property string dot: (w.categoryOf(modelData).color ?? "") || (modelData === "★" ? Ui.warn : "")
                             Row {
                                 anchors.fill: parent
@@ -300,10 +315,18 @@ Item {
                                     width: railList.keyH * 0.2; height: width; radius: width / 2
                                     color: railKey.dot || "transparent"
                                 }
+                                Icon {
+                                    objectName: "railIcon-" + (modelData === "★" ? "favorites" : "mine")
+                                    visible: modelData === "★" || modelData === "♥"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: railList.keyH * 0.34; height: width
+                                    name: modelData === "★" ? "star" : "heart"
+                                    color: railKey.textColor
+                                }
                                 Text {
                                     textFormat: Text.PlainText
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - railList.keyH * 0.45
+                                    width: parent.width - railList.keyH * (modelData === "★" || modelData === "♥" ? 0.6 : 0.45)
                                     text: w.title(railKey.modelData)
                                     color: railKey.textColor
                                     font.family: railKey.keySt.keyFont ?? w.face
@@ -332,6 +355,17 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: w.gap * 0.5
+            FindField {
+                id: finder
+                objectName: "menuFind"
+                visible: w.findField && !w.arranging
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.max(52, w.zone ? w.zone.touch(48) : 52)
+                placeholderText: qsTr("Find an item: name or number")
+                font.pixelSize: Math.max(16, w.zone ? w.zone.touch(18) : 20)
+                text: w.query
+                onEdited: text => w.query = text
+            }
             Flickable {
                 id: letterStrip
                 objectName: "menuLetters"
@@ -375,6 +409,7 @@ Item {
                 compact: w.phone
                 screenScale: w.zone ? w.zone.screenScale : 1
                 pagePhotos: w.pagePhotos
+                alwaysPrices: w.alwaysPrices
                 // Headings and spaces: one category, as arranged in the Menu Builder.
                 sectioned: !w.search && !w.popular && !w.special && w.letter === ""
                 st: w.zone ? w.zone.st : ({})
@@ -386,7 +421,11 @@ Item {
                 allergies: w.allergies
                 onItemTapped: item => {
                     if (w.arranging) w.pick(item.id)
-                    else if (item.available) w.zone.controller.orderItem(item.id, w.search)
+                    else if (item.available) {
+                        w.zone.controller.orderItem(item.id, w.search && !w.finding)
+                        // Found and ordered: the field empties, ready for the next.
+                        if (w.finding) w.query = ""
+                    }
                 }
                 // A manager holds one: changed right here.
                 onItemHeld: item => quickCard.edit(item)

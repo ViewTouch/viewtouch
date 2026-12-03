@@ -38,6 +38,7 @@ public:
         ShowWhenRole,  // show/hide rules (zone "showWhen"): see ZoneItem.qml
         ItemIdRole,    // the menu item it orders (its first action), for "5 left"
         RotationRole,  // turned, in degrees clockwise (zone "rotation")
+        NeedsCheckRole,   // takes a payment or settles the check: dimmed while none is open
     };
 
     using Row = QHash<int, QVariant>;

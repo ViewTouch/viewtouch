@@ -115,7 +115,7 @@ const Page *Layout::pageByRole(const QString &role) const
 const Page *Layout::firstPageOfKind(const QString &kind) const
 {
     for (const Page &p : pages) {
-        if (p.kind == kind)
+        if (p.kind == kind && p.variantOf.isEmpty())   // (a version stands in for its page)
             return &p;
     }
     return nullptr;
@@ -266,7 +266,8 @@ QString Layout::arrangedStyle(const Theme &theme)
     if (const QString was = theme.extra.value(u"arranged").toString(); !was.isEmpty())
         return was;
     const QString id = styleOf(theme);
-    return id == u"modern" ? id : u"classic"_s;
+    // New Screens ("touch") arranges the pages it hasn't its own of as Modern does.
+    return id == u"modern" || id == u"touch" ? u"modern"_s : u"classic"_s;
 }
 
 void Layout::arrangePages(const QStringList &ids)
@@ -291,7 +292,7 @@ bool Layout::useStyle(const QString &id, const Theme &builtIn)
     // store leaving Legacy, which left them where they were, moves them
     // from there).
     const QString from = arrangedStyle(theme);
-    const QString to = id == u"classic" || id == u"modern" ? id : from;
+    const QString to = id == u"classic" || id == u"modern" ? id : id == u"touch" ? u"modern"_s : from;
     if (to != from)
         for (Page &p : pages)
             arrangePage(p, to, from);
@@ -314,6 +315,32 @@ bool Layout::useStyle(const QString &id, const Theme &builtIn)
     next.extra.insert(u"arranged"_s, to);
     theme = std::move(next);
     return true;
+}
+
+QStringList Layout::keepEditedPages(const QString &style, const Layout &starter, const QHash<QString, QString> &installed)
+{
+    QStringList kept;
+    for (Page &p : pages) {
+        if (!p.variantOf.isEmpty() || !p.inStyle.isEmpty())
+            continue;
+        const bool hasVersion = std::ranges::any_of(pages, [&](const Page &v) {
+            return v.variantOf == p.id && v.inStyle == style && v.formFactor.isEmpty();
+        });
+        if (!hasVersion)
+            continue;
+        QString was = installed.value(p.id);
+        if (was.isEmpty())
+            if (const Page *fresh = starter.page(p.id))
+                was = fingerprint(*fresh);
+        if (!was.isEmpty() && fingerprint(p) == was)
+            continue;   // as ViewTouch made it: the style's own version stands in
+        QJsonArray keep = p.extra.value(u"keepOwn"_s).toArray();
+        if (!keep.contains(QJsonValue(style)))
+            keep.append(style);
+        p.extra.insert(u"keepOwn"_s, keep);
+        kept << p.id;
+    }
+    return kept;
 }
 
 QString Layout::fingerprint(const Page &page)
@@ -525,6 +552,8 @@ Layout Layout::standIn(const QString &service, const QString &style) const
         Page *base = out.page(v.variantOf);
         if (!base || !base->variantOf.isEmpty())
             continue;
+        if (!style.isEmpty() && base->extra.value(u"keepOwn"_s).toArray().contains(QJsonValue(style)))
+            continue;   // the store's own page, changed: it stays as they made it (keepEditedPages)
         const QRect from = base->contentArea.isEmpty() ? DefaultContentArea : base->contentArea;
         Page shown = v;   // its zones, frame and look; the page's name, role and rules
         shown.id = base->id;
@@ -537,6 +566,19 @@ Layout Layout::standIn(const QString &service, const QString &style) const
         shown.service.clear();
         shown.inStyle.clear();
         shown.hiddenZones.clear();
+        // A floor's own tables, decor and room buttons are the store's (Your
+        // Tables, the floor builder): the version keeps the store's, not a copy.
+        if (base->kind == u"tables") {
+            const auto floor = [](const Zone &z) {
+                return z.kind == u"table" || z.kind == u"decor" || z.id.startsWith(u"plan-");
+            };
+            shown.zones.removeIf(floor);
+            QList<Zone> room;
+            for (const Zone &z : base->zones)
+                if (floor(z))
+                    room.append(z);
+            shown.zones = room + shown.zones;
+        }
         *base = shown;
         if (!v.contentArea.isEmpty() && v.contentArea != from)
             reframed.insert(base->id, {from, v.contentArea});
@@ -651,7 +693,20 @@ QStringList Layout::clearFloors()
 
 void Layout::syncVariants()
 {
-    for (qsizetype i = 0; i < pages.size(); ++i) {
+    // A version of a version (a style's page's phone version) after the one
+    // it follows, whatever order the pages came in ("settle-touch-phone.json"
+    // is read before "settle-touch.json").
+    const auto depth = [&](const Page &p) {
+        int d = 0;
+        for (const Page *at = &p; at && !at->variantOf.isEmpty() && d < 8; at = page(at->variantOf))
+            ++d;
+        return d;
+    };
+    QList<std::pair<int, qsizetype>> order;
+    for (qsizetype i = 0; i < pages.size(); ++i)
+        order.append({depth(std::as_const(pages)[i]), i});
+    std::ranges::stable_sort(order, {}, &std::pair<int, qsizetype>::first);
+    for (const auto &[_, i] : order) {
         const Page &v = std::as_const(pages)[i];
         if (v.variantOf.isEmpty() || !page(v.variantOf))
             continue;   // no page to follow (the page check says so)

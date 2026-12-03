@@ -1,4 +1,5 @@
 #include "layout/schema.hh"
+#include "layout/icon_names.hh"
 
 #include <QHash>
 #include <QJsonObject>
@@ -27,6 +28,15 @@ QJsonObject with(QJsonObject f, const QString &key, const QJsonValue &v)
 {
     f.insert(key, v);
     return f;
+}
+
+// A button's icon (assets/icons): none, or one by its name.
+QJsonArray iconOptions()
+{
+    QJsonArray arr{QJsonObject{{u"value"_s, QString()}, {u"text"_s, u"(none)"_s}}};
+    for (const char *name : kIconNames)
+        arr.append(QJsonObject{{u"value"_s, QString::fromUtf8(name)}, {u"text"_s, QString::fromUtf8(name)}});
+    return arr;
 }
 
 QJsonObject intField(const QString &path, const QString &label, const QString &group, int min, int max)
@@ -110,6 +120,9 @@ QJsonArray widgetSettings(const QString &kind)
         out.append(hint(field(u"props.period"_s, u"Meal period"_s, u"string"_s, g),
                         u"Its categories (breakfast, lunch...: Menu Builder). Empty: what's on now."_s));
         out.append(intField(u"props.columns"_s, u"Columns"_s, g, 1, 8));
+    } else if (kind == u"orderList") {
+        out.append(hint(field(u"props.qualifiers"_s, u"No, Extra, Lite on the touched line"_s, u"bool"_s, g),
+                        u"No, Extra, Lite, Side and Sub under the item touched, in place of keys on the page"_s));
     } else if (kind == u"menuGrid") {
         out.append(hint(field(u"props.family"_s, u"Family"_s, u"string"_s, g),
                         u"The menu family it shows (burgers, drinks...). Empty: every family, with a button for each."_s));
@@ -119,6 +132,12 @@ QJsonArray widgetSettings(const QString &kind)
                         u"The items sold most today, most first (the Popular page)"_s));
         out.append(hint(field(u"props.search"_s, u"Find by name"_s, u"bool"_s, g),
                         u"Shows the items whose name has what's typed on a keyboard panel (the Find page)"_s));
+        out.append(hint(field(u"props.rail"_s, u"Categories down the side"_s, u"bool"_s, g),
+                        u"A column of categories on the left, whatever the store's style"_s));
+        out.append(hint(field(u"props.find"_s, u"Find field"_s, u"bool"_s, g),
+                        u"A field over the items: what's typed looks through the whole menu"_s));
+        out.append(hint(field(u"props.prices"_s, u"Always show prices"_s, u"bool"_s, g),
+                        u"Every item's price, even in a category set to hide them"_s));
     } else if (kind == u"checkList") {
         out.append(with(field(u"props.mode"_s, u"Lists"_s, u"enum"_s, g), u"options"_s,
                         options({{"", "Open checks (touch to open)"}, {"tabs", "Bar tabs"},
@@ -226,7 +245,7 @@ QStringList widgetKinds()
             u"soldOutList"_s, u"orderList"_s, u"loginPad"_s, u"guestCount"_s, u"checkList"_s,
             u"paymentPanel"_s, u"numPad"_s, u"keyboard"_s, u"splitCheck"_s, u"drawerPanel"_s,
             u"reportView"_s, u"endOfDay"_s, u"logoutPanel"_s, u"clock"_s, u"statusBar"_s,
-            u"adminPanel"_s, u"kitchenDisplay"_s, u"customerInfo"_s, u"customerLookup"_s, u"giftCard"_s, u"waitlist"_s, u"schedule"_s, u"factoryReset"_s, u"legacyImport"_s, u"tablesSetup"_s, u"messageComposer"_s, u"network"_s, u"receiveDelivery"_s, u"stockCount"_s, u"wasteLog"_s, u"storeCheck"_s, u"prepLabels"_s, u"checkSearch"_s, u"orderLater"_s, u"menuGrid"_s, u"menuCategories"_s, u"menuBuilder"_s, u"timeClock"_s, u"dashboard"_s, u"checklist"_s, u"hostStand"_s, u"busList"_s, u"prepCounts"_s, u"returnPicker"_s, u"deliveryBoard"_s, u"decor"_s, u"floorPlan"_s, u"tableKey"_s, u"truckOrders"_s, u"vtAi"_s};
+            u"adminPanel"_s, u"kitchenDisplay"_s, u"customerInfo"_s, u"customerLookup"_s, u"giftCard"_s, u"waitlist"_s, u"schedule"_s, u"factoryReset"_s, u"legacyImport"_s, u"tablesSetup"_s, u"messageComposer"_s, u"network"_s, u"receiveDelivery"_s, u"stockCount"_s, u"wasteLog"_s, u"storeCheck"_s, u"prepLabels"_s, u"checkSearch"_s, u"orderLater"_s, u"menuGrid"_s, u"menuCategories"_s, u"menuBuilder"_s, u"timeClock"_s, u"dashboard"_s, u"checklist"_s, u"hostStand"_s, u"busList"_s, u"prepCounts"_s, u"returnPicker"_s, u"deliveryBoard"_s, u"decor"_s, u"floorPlan"_s, u"tableKey"_s, u"truckOrders"_s, u"vtAi"_s, u"tabBar"_s};
 }
 
 QStringList allKinds()
@@ -303,6 +322,8 @@ QJsonArray zoneFields(const QString &kind)
                         u"Single key that presses this button"_s));
         out.append(with(field(u"imagePath"_s, u"Picture"_s, u"image"_s, general), u"hint"_s,
                         u"One of the store's pictures, the store logo, or Add Picture… from this computer"_s));
+        out.append(with(with(field(u"props.icon"_s, u"Icon"_s, u"enum"_s, general), u"options"_s, iconOptions()),
+                        u"hint"_s, u"Drawn above the words, in their color"_s));
         out.append(field(u"enabled"_s, u"Enabled"_s, u"bool"_s, general));
     } else if (kind != u"comment" && kind != u"label") {
         out.append(with(field(u"shape"_s, u"Shape"_s, u"enum"_s, general), u"options"_s, kShapes));
@@ -461,7 +482,7 @@ QJsonArray themeFields()
         f.insert(u"hintArg"_s, QLatin1String(usual));
         out.append(f);
     };
-    color("tableOpen", "Table with a check", "#a86a12");
+    color("tableOpen", "Table with someone else's check", "#4f5d73");
     color("tableMine", "Table with my check", "#1f8a4c");
     color("tableCurrent", "Table being worked on", "#2f6fd6");
     color("tableLong", "Table seated a long time (border)", "#ff4d4d");
@@ -520,6 +541,8 @@ QJsonArray actionTypes()
                             {"payout", "Pay out of drawer"}, {"paidIn", "Pay into drawer"},
                             {"cashOutTips", "Cash out my tips"}, {"closeApp", "Close ViewTouch (manager; leaves a kiosk)"}, {"toggleBreak", "Start / end a break"}, {"backupNow", "Back up the database now (manager)"},
         {"askForTip", "Ask the guest for a tip (customer display)"},
+        {"handToGuest", "Hand to the guest (a handheld: tip, card, signature, receipt)"},
+        {"tryNewScreens", "Try the new screens (manager)"}, {"leaveNewScreens", "Leave the new screens (manager)"},
         {"toggleTraining", "Practice mode on / off for this screen (manager)"},
         {"selfOrder", "Make this screen a self-order kiosk for guests (manager)"},
         {"rush", "Rush this check (kitchen does it first)"}, {"allergies", "Guest allergies…"}, {"vip", "Mark this check VIP"}, {"clearText", "Clear typed text"}, {"recallTicket", "Recall kitchen ticket"},

@@ -837,6 +837,20 @@ public:
     // or when it is added.
     bool askForTip();
     bool customerTip(const QString &kind, std::int64_t value);   // "percent" | "amount" | "none"
+    // The guest's signature for the card payment just taken (the store asks
+    // for one: Store Settings -> Cards): strokes "x,y x,y;x,y ..." on a
+    // 1000 x 400 pad, or "-" to go on without it (a manager's or the
+    // server's call: the guest left).
+    bool customerSign(const QString &strokes);
+    // A handheld handed to the guest at the table: their tip, their card,
+    // their signature and receipt; back to the server by a PIN (theirs, or a manager's).
+    // Manager: Try the New Screens (on), or back to the style before (off).
+    bool setNewScreens(bool on);
+    bool handToGuest();
+    bool backFromGuest(const QString &pin);
+    // The guest's check, paid in full by their card (on a reader or not): closed,
+    // so their screen goes on to the signature and the receipt.
+    void closeForGuest();
     QVariantMap customerPrompt() const override;
 
     // --- loyalty and promotions (pos_loyalty.cpp) ---------------------------------
@@ -1570,6 +1584,11 @@ private:
     struct TipChoice { bool asked = false; bool chosen = false; bool none = false; std::int64_t percentBp = 0;
                        Money amount; std::int64_t checkId = 0; };
     TipChoice tipChoice_;
+    // A card payment waiting for the guest's signature (customerSign).
+    struct SignatureAsk { std::int64_t checkId = 0; std::int64_t paymentId = 0; Money amount; };
+    SignatureAsk signatureAsk_;
+    std::int64_t guestHolds_ = 0;   // the check whose guest has this screen (handToGuest); 0: staff have it
+    void askSignature(const core::Check &c, const core::Payment &p);
     Money tipFor(const core::Check &c) const;
     QString customerQuery_;
     std::string selectedCustomer_;

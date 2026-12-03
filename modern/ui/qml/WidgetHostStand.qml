@@ -86,8 +86,8 @@ Item {
     }
     readonly property var tally: { if (!floor) return ({}); return counts() }   // floor: compared, so it refreshes
     function colorFor(state) {
-        return state === "seated" ? zone.statusColor("tableOpen", "#a86a12")
-             : state === "dirty" ? zone.statusColor("tableDirty", "#7a3b3b")
+        return state === "seated" ? zone.statusColor("tableOpen", "#4f5d73")
+             : state === "dirty" ? zone.statusColor("tableDirty", "#8a5a14")
              : state === "cleaning" ? zone.statusColor("tableCleaning", "#3b6f7a")
              : state === "reserved" ? zone.statusColor("tableReserved", "#5b4aa8")
              : zone.statusColor("tableFree", "#1f7a4a")
@@ -604,7 +604,7 @@ Item {
                         objectName: "hostBussing"
                         readonly property int dirty: (w.tally.dirty ?? 0) + (w.tally.cleaning ?? 0)
                         text: qsTr("Tables to Clean (%1)").arg(dirty)
-                        tint: dirty > 0 ? w.zone.statusColor("tableDirty", "#7a3b3b") : Ui.button
+                        tint: dirty > 0 ? w.zone.statusColor("tableDirty", "#8a5a14") : Ui.button
                         onClicked: w.zone.controller.jumpTo("bussing")
                     }
                 }

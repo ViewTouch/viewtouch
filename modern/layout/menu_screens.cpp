@@ -101,7 +101,8 @@ Layout withSelfFillingMenu(const Layout &layout)
     // category): it's the menu page.
     if (!menuArea.isNull() && !out.pageByRole(u"menu"_s)) {
         for (Page &p : out.pages) {
-            const bool whole = p.role.isEmpty() && std::ranges::any_of(p.zones, [](const Zone &z) {
+            // (Not a page's version, a style's own: it stands in for its page.)
+            const bool whole = p.role.isEmpty() && p.variantOf.isEmpty() && std::ranges::any_of(p.zones, [](const Zone &z) {
                 return z.kind == u"menuGrid" && z.props.value(u"family").toString().isEmpty()
                        && !z.props.value(u"search").toBool() && !z.props.value(u"popular").toBool();
             });

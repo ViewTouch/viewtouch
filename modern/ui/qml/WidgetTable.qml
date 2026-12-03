@@ -12,14 +12,14 @@ Item {
     // Again when the checks change (compared, not just read: an unused read is compiled away).
     readonly property var status: !w.pos || !w.name || w.pos.checksRevision < 0 ? ({ open: false }) : w.pos.tableStatus(w.name)
     readonly property string floorState: status.floor ?? ""
-    readonly property color tint: floorState === "dirty" ? zone.statusColor("tableDirty", "#7a3b3b")
+    readonly property color tint: floorState === "dirty" ? zone.statusColor("tableDirty", "#8a5a14")
                                   : floorState === "cleaning" ? zone.statusColor("tableCleaning", "#3b6f7a")
                                   : floorState === "reserved" ? zone.statusColor("tableReserved", "#5b4aa8")
-                                  : floorState === "joined" ? zone.statusColor("tableOpen", "#a86a12")
+                                  : floorState === "joined" ? zone.statusColor("tableOpen", "#4f5d73")
                                   : !status.open ? (zone.st.fill ?? Ui.button)
                                   : status.current ? zone.statusColor("tableCurrent", Ui.accent)
                                   : status.mine ? zone.statusColor("tableMine", Ui.go)
-                                  : zone.statusColor("tableOpen", "#a86a12")
+                                  : zone.statusColor("tableOpen", "#4f5d73")
     readonly property color ink: zone.readable(zone.st.textColor ?? "white", tint)
     readonly property string face: zone.st.font ?? Ui.font
     readonly property int seats: zone && zone.props ? (zone.props.seats ?? 0) : 0

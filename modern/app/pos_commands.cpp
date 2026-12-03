@@ -282,6 +282,11 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
              return QVariant(p.clockInEmployee(a.value(0).toString())); }},
         {u"setScheduleWeek"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.setScheduleWeek(a.value(0).toInt())); }},
         {u"toggleFlag"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.toggleFlag(a.value(0).toString())); }},
+        {u"setNewScreens"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.setNewScreens(a.value(0).toBool())); }},
+        {u"handToGuest"_s, [](PosService &p, const QVariantList &) { return QVariant(p.handToGuest()); }},
+        {u"backFromGuest"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.backFromGuest(a.value(0).toString())); }},
+        {u"customerSign"_s, [](PosService &p, const QVariantList &a) {
+             return QVariant(p.customerSign(a.value(0).toString())); }},
         {u"customerTip"_s, [](PosService &p, const QVariantList &a) {
              return QVariant(p.customerTip(a.value(0).toString(), a.value(1).toLongLong())); }},
         {u"backupNow"_s, [](PosService &p, const QVariantList &) { return QVariant(p.backupNow()); }},

@@ -958,6 +958,7 @@ bool PosService::loginWithPin(const QString &pin)
 
 void PosService::logout()
 {
+    guestHolds_ = 0;   // (logged out with the guest holding it: the next one in has the screen)
     if (selfOrder_) {   // idle: the guest walked away
         kioskCancel();
         return;
@@ -1234,6 +1235,7 @@ bool PosService::startCheck(CheckType type)
         return false;
     if (type == CheckType::DineIn && pendingTable_.isEmpty())
         return fail(tr("Choose a table first."));
+    signatureAsk_ = {};   // (the last guest's, never signed: not the next one's to sign)
 
     Check c;
     c.id = ++s_->lastCheckId;
@@ -2062,6 +2064,7 @@ bool PosService::tender(const QString &tenderId, std::optional<std::int64_t> amo
     // A tip the guest chose on the customer display goes on their card.
     if (t->kind == TenderKind::Card && tipChoice_.chosen && tipChoice_.checkId == c->id)
         paid.tip = tipFor(*c);
+    askSignature(*c, paid);
     entry_.clear();
     emit entryChanged();
     const Totals after = c->totals(s_->settings.tax);
@@ -2079,6 +2082,8 @@ bool PosService::tender(const QString &tenderId, std::optional<std::int64_t> amo
         if (closeCheck() && !change.isEmpty())
             emit notice(tr("Closed. Change due: %1").arg(change));
     }
+    if (t->kind == TenderKind::Card)
+        closeForGuest();
     return true;
 }
 

@@ -95,6 +95,61 @@ std::string TicketContext::money(Money m) const
     return s.front() == '-' ? "-" + settings.currencySymbol + s.substr(1) : settings.currencySymbol + s;
 }
 
+std::shared_ptr<const Raster> signatureRaster(const std::string &strokes)
+{
+    if (strokes.empty() || strokes == "-")
+        return nullptr;
+    auto r = std::make_shared<Raster>();
+    r->width = 360;
+    r->height = 144;
+    r->bits.assign(std::size_t(r->rowBytes()) * std::size_t(r->height), 0);
+    // A dot two wide, so the line reads on a receipt.
+    const auto dot = [&](int x, int y) {
+        for (int dy = 0; dy < 2; ++dy)
+            for (int dx = 0; dx < 2; ++dx) {
+                const int px = x + dx, py = y + dy;
+                if (px >= 0 && px < r->width && py >= 0 && py < r->height)
+                    r->bits[std::size_t(py) * std::size_t(r->rowBytes()) + std::size_t(px / 8)] |= (0x80 >> (px % 8));
+            }
+    };
+    bool any = false;
+    std::stringstream all(strokes);
+    std::string stroke;
+    while (std::getline(all, stroke, ';')) {
+        std::stringstream pts(stroke);
+        std::string pt;
+        int lx = -1, ly = -1;
+        while (pts >> pt) {
+            int x = 0, y = 0;
+            char comma = 0;
+            std::stringstream one(pt);
+            if (!(one >> x >> comma >> y) || comma != ',' || x < 0 || x > 999 || y < 0 || y > 399)
+                return nullptr;
+            x = x * r->width / 1000;
+            y = y * r->height / 400;
+            if (lx < 0) {
+                dot(x, y);
+            } else {   // the line from the last point (Bresenham)
+                int cx = lx, cy = ly;
+                const int ax = std::abs(x - cx), ay = -std::abs(y - cy), sx = cx < x ? 1 : -1, sy = cy < y ? 1 : -1;
+                int err = ax + ay;
+                for (;;) {
+                    dot(cx, cy);
+                    if (cx == x && cy == y)
+                        break;
+                    const int e2 = 2 * err;
+                    if (e2 >= ay) { err += ay; cx += sx; }
+                    if (e2 <= ax) { err += ax; cy += sy; }
+                }
+            }
+            lx = x;
+            ly = y;
+            any = true;
+        }
+    }
+    return any ? r : nullptr;
+}
+
 Document receipt(const Check &check, const TicketContext &ctx)
 {
     const Totals t = check.totals(ctx.settings.tax);
@@ -191,6 +246,11 @@ Document receipt(const Check &check, const TicketContext &ctx)
                                                 : ctx.tr("Credit card surcharge")),
                       ctx.money(p.surcharge));
             d.columns("  " + ctx.tr("Charged to the card"), ctx.money(p.amount + p.tip + p.surcharge));
+        }
+        // Signed for on the screen: the signature (a printer that can't draw: the words alone).
+        if (auto sig = signatureRaster(p.signature)) {
+            d.image(std::move(sig));
+            d.text("  " + ctx.tr("Signed on screen"));
         }
     }
     if (t.rounding.cents() != 0)

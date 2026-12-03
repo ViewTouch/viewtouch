@@ -57,13 +57,13 @@ Item {
         tint: name => {
             const s = w.status(name)
             const floor = s.floor ?? ""
-            return floor === "dirty" ? w.zone.statusColor("tableDirty", "#7a3b3b")
+            return floor === "dirty" ? w.zone.statusColor("tableDirty", "#8a5a14")
                  : floor === "reserved" ? w.zone.statusColor("tableReserved", "#5b4aa8")
-                 : floor === "joined" ? w.zone.statusColor("tableOpen", "#a86a12")
+                 : floor === "joined" ? w.zone.statusColor("tableOpen", "#4f5d73")
                  : !s.open ? (w.zone.st.fill ?? Ui.button)
                  : s.current ? w.zone.statusColor("tableCurrent", Ui.accent)
                  : s.mine ? w.zone.statusColor("tableMine", Ui.go)
-                 : w.zone.statusColor("tableOpen", "#a86a12")
+                 : w.zone.statusColor("tableOpen", "#4f5d73")
         }
         lines: (name, seats) => {
             const s = w.status(name)

@@ -263,8 +263,9 @@ TEST_CASE("Customer display: the guest chooses a tip; it goes on their card", "[
     REQUIRE(pos.askForTip());
     QVariantMap prompt = pos.customerPrompt();
     CHECK(prompt[u"askingTip"_s].toBool());
-    REQUIRE(prompt[u"choices"_s].toList().size() == 4);
-    CHECK(prompt[u"choices"_s].toList()[1].toMap()[u"amount"_s] == u"$2.44"_s);   // 18% of $13.53
+    REQUIRE(prompt[u"choices"_s].toList().size() == 3);   // a new store's: 18, 20 and 22%
+    CHECK(prompt[u"choices"_s].toList()[0].toMap()[u"amount"_s] == u"$2.44"_s);   // 18% of $13.53
+    CHECK(prompt[u"choices"_s].toList()[2].toMap()[u"percent"_s].toInt() == 22);
 
     REQUIRE(pos.customerTip(u"percent"_s, 1800));
     prompt = pos.customerPrompt();

@@ -784,6 +784,9 @@ public:
     Q_INVOKABLE void clockInEmployee(const QString &employeeId) { invoke(QStringLiteral("clockInEmployee"), {employeeId}); }
     Q_INVOKABLE void setScheduleWeek(int offset) { invoke(QStringLiteral("setScheduleWeek"), {offset}); }
     // kind: "percent" (value 1800 = 18%) | "amount" (cents) | "none"
+    Q_INVOKABLE void handToGuest() { invoke(QStringLiteral("handToGuest")); }
+    Q_INVOKABLE void backFromGuest(const QString &pin) { invoke(QStringLiteral("backFromGuest"), {pin}); }
+    Q_INVOKABLE void customerSign(const QString &strokes) { invoke(QStringLiteral("customerSign"), {strokes}); }
     Q_INVOKABLE void customerTip(const QString &kind, qint64 value = 0)
     {
         invoke(QStringLiteral("customerTip"), {kind, value});

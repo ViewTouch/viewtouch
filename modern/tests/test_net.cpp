@@ -1615,18 +1615,21 @@ TEST_CASE("Now Serving board on its own computer: nobody logged in, the orders a
     // The register sends two orders.
     Screen reg(store.terminal(u"Front"_s));
     reg.pin("1234");
+    // (Straight to the server, not through the page: each step waits for
+    // the server's answer to show here, not a fixed time.)
+    qint64 last = 0;
     const auto order = [&](const QString &name) {
-        reg.remote->invoke(u"startCheck"_s, {int(core::CheckType::Quick)});
-        reg.settle();
+        reg.remote->invoke(u"startCheck"_s, {u"quick"_s});
+        REQUIRE(waitFor([&] { return reg.remote->hasCheck() && reg.remote->checkInfo()[u"id"_s].toLongLong() > last; }));
         reg.remote->invoke(u"addItem"_s, {u"caesar"_s});
-        reg.settle();
+        REQUIRE(waitFor([&] { return reg.remote->lines().size() == 1; }));
         reg.remote->setCustomer({{u"name"_s, name}});
         reg.settle();
         reg.remote->invoke(u"sendOrder"_s, {});
-        reg.settle();
-        const qint64 id = reg.remote->checkInfo()[u"id"_s].toLongLong();
+        REQUIRE(waitFor([&] { return reg.remote->lines().value(0).toMap()[u"sent"_s].toBool(); }));
+        const qint64 id = last = reg.remote->checkInfo()[u"id"_s].toLongLong();
         reg.remote->invoke(u"releaseCheck"_s, {});
-        reg.settle();
+        REQUIRE(waitFor([&] { return !reg.remote->hasCheck(); }));
         return id;
     };
     const qint64 ana = order(u"Ana"_s);

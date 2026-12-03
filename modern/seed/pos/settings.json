@@ -43,7 +43,8 @@
   "autoLogoutMinutes": 3,
   "phoneLockSeconds": 30,
   "screensUpdate": true,
-  "style": "modern",
+  "style": "touch",
+  "tipPercents": [18, 20, 22],
   "tableLongMinutes": 90,
   "loyalty": {
     "enabled": true,

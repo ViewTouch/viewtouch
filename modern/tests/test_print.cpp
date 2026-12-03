@@ -4,6 +4,7 @@
 #include <QBuffer>
 #include "print/raster.hh"
 
+#include "app/pos_json.hh"
 #include "pos_fixture.hh"
 #include "print/document.hh"
 #include "print/spooler.hh"
@@ -909,4 +910,37 @@ TEST_CASE("Receipts leave emoji out: \"🌶 Spicy Wings\" prints as Spicy Wings"
     const std::string escpos = renderEscPos(d, 42, true);
     CHECK(escpos.find("Spicy Wings") != std::string::npos);
     CHECK(escpos.find("\xF0\x9F") == std::string::npos);   // no emoji bytes
+}
+
+TEST_CASE("A signature from the screen prints with its card payment, and is kept with the check", "[print][signature]")
+{
+    auto seed = test::seedPosData();
+    core::Check c = burgerCheck(seed.settings, seed.menu);
+    c.payments.clear();
+    core::Payment &card = c.addPayment(*seed.settings.tender("credit"), Money::fromCents(3000));
+    card.signature = "100,300 200,100 300,300 400,100;600,200 900,200";
+    const Document d = receipt(c, ctx(seed.settings));
+    const auto image = std::ranges::find_if(d.lines, [](const Document::Line &l) { return l.kind == Document::Kind::Image; });
+    REQUIRE(image != d.lines.end());
+    const Raster &r = *image->raster;
+    CHECK(r.width == 360);
+    CHECK(r.height == 144);
+    CHECK(r.dot(36, 108));             // the first point, (100, 300) on the pad
+    CHECK(r.dot(300, 72));             // on the second stroke
+    CHECK_FALSE(r.dot(180, 72));       // between the strokes: nothing
+    CHECK(contains(renderText(d, 42), "Signed on screen"));
+    CHECK_FALSE(renderEscPos(d, 42).empty());
+
+    // Saved and read back: the same strokes.
+    const auto back = app::checkFromJson(app::toJson(c));
+    REQUIRE(back);
+    CHECK(back->payments.at(0).signature == card.signature);
+
+    // Skipped, or not points: no picture, no line.
+    for (const char *bad : {"-", "", "1,2 x,4", "5000,1"}) {
+        card.signature = bad;
+        INFO(bad);
+        CHECK_FALSE(signatureRaster(card.signature));
+        CHECK_FALSE(contains(renderText(receipt(c, ctx(seed.settings)), 42), "Signed on screen"));
+    }
 }

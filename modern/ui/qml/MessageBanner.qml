@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 
 // A message from another screen ("86 salmon", "need a runner"), across the
-// top of the screens it's for until someone here touches OK. A phone
-// (compact): up to two lines, the page moved down under it rather than covered.
+// top of the screens it's for until someone here touches OK, the page moved
+// down under it rather than covered. A phone (compact): up to two lines.
 Rectangle {
     id: banner
     property PosService pos

@@ -5,6 +5,8 @@
 #include <QObject>
 #include <QString>
 
+#include <functional>
+
 namespace vt::storage { class LayoutStore; }
 
 namespace vt::net {
@@ -25,7 +27,9 @@ public:
     // The store's style (Store Settings -> Screens -> Style): the pages'
     // theme switched to it (Layout::useStyle), kept and sent to every
     // screen. `builtIn`: the style's starter theme.
-    bool useStyle(const QString &id, const layout::Theme &builtIn);
+    // `before`: done to the pages first, in the same save (Layout::keepEditedPages).
+    bool useStyle(const QString &id, const layout::Theme &builtIn,
+                  const std::function<void(layout::Layout &)> &before = {});
     bool refreshStyle(const layout::Theme &builtIn);   // Layout::refreshStyle, kept and sent
 
 signals:

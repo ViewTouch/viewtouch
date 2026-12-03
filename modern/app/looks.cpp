@@ -134,6 +134,29 @@ void applyLook(layout::Theme &theme, const Look &look)
             set(normal, u"textColor"_s, hex(look.text));
         }
     }
+    // The built-in panels' colors (the check, keypads, sheets: Ui.qml), so a
+    // light look is light all over, not only on the page's buttons.
+    {
+        const auto mix = [](const QColor &a, const QColor &b, double t) {
+            return QColor::fromRgbF(float(a.redF() * (1 - t) + b.redF() * t), float(a.greenF() * (1 - t) + b.greenF() * t),
+                                    float(a.blueF() * (1 - t) + b.blueF() * t));
+        };
+        const bool light = look.background.lightnessF() > 0.5;
+        QJsonObject palette = theme.extra.value(u"palette"_s).toObject();
+        set(palette, u"text"_s, hex(look.text));
+        set(palette, u"textSoft"_s, hex(mix(look.text, look.panel, 0.22)));
+        set(palette, u"muted"_s, hex(mix(look.text, look.panel, 0.42)));
+        set(palette, u"key"_s, hex(look.surface));
+        set(palette, u"button"_s, hex(look.surface));
+        set(palette, u"panel"_s, hex(look.panel));
+        set(palette, u"sunken"_s, hex(mix(look.panel, look.background, 0.5)));
+        set(palette, u"deep"_s, hex(look.background));
+        set(palette, u"line"_s, hex(light ? look.panel.darker(125) : mix(look.surface, look.text, 0.15)));
+        set(palette, u"accent"_s, hex(look.accent));
+        set(palette, u"light"_s, light);
+        theme.extra.insert(u"palette"_s, palette);
+    }
+
     QJsonObject status = theme.extra.value(u"status").toObject();
     set(status, u"tableCurrent"_s, hex(look.accent));
     // High contrast: every button outlined in white, and the colors that mean
@@ -144,7 +167,7 @@ void applyLook(layout::Theme &theme, const Look &look)
         set(theme.style.normal, u"borderColor"_s, u"#ffffff"_s);
         set(theme.style.normal, u"bold"_s, true);
         set(theme.style.selected, u"textColor"_s, u"#000000"_s);
-        for (const auto &[key, color] : {std::pair{"tableOpen", "#ff9f1a"}, std::pair{"tableMine", "#00e676"},
+        for (const auto &[key, color] : {std::pair{"tableOpen", "#b0bec5"}, std::pair{"tableMine", "#00e676"},
                                          std::pair{"tableLong", "#ff1744"}, std::pair{"kitchenNew", "#00c853"},
                                          std::pair{"kitchenWarn", "#ffab00"}, std::pair{"kitchenLate", "#ff1744"},
                                          std::pair{"kitchenReady", "#2979ff"}, std::pair{"soldOut", "#ff1744"}})

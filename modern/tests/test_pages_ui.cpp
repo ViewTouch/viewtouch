@@ -32,11 +32,20 @@ void collect(QtMsgType type, const QMessageLogContext &, const QString &msg)
 
 TEST_CASE("Every seed page renders cleanly, running and editing", "[ui][pages]")
 {
+  // As the starter pages are (Classic), and in the new screens with theirs.
+  for (const QString style : {QString(), u"touch"_s}) {
+    INFO("style " << style.toStdString());
     auto layout = vt::test::loadTestLayout();
     REQUIRE(layout);
+    if (!style.isEmpty()) {
+        vt::layout::Theme builtIn;
+        builtIn.extra.insert(u"styleId"_s, style);
+        REQUIRE(layout->useStyle(style, builtIn));
+    }
     QStringList pageIds;
     for (const auto &p : layout->pages)
-        pageIds << p.id;
+        if (p.inStyle.isEmpty() || p.inStyle == style)   // (another style's own pages: not shown in this one)
+            pageIds << p.id;
 
     test::RecordingSink sink;
     app::PosService pos(test::seedPosData(), &sink);
@@ -70,6 +79,7 @@ TEST_CASE("Every seed page renders cleanly, running and editing", "[ui][pages]")
     QTest::qWait(20);
     qInstallMessageHandler(previous);
     CHECK(g_warnings == QStringList{});
+  }
 }
 
 // A food truck's and a shop's own pages (the order screen, the login) and

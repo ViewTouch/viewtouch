@@ -442,6 +442,89 @@ TEST_CASE("Store style: Modern and back to Classic, the store's own theme change
     CHECK(l->theme.style.normal.value(u"keyFill"_s).toString() == u"#222222"_s);
 }
 
+TEST_CASE("Store style: New Screens puts the buttons where Modern does, and back to Classic as they were", "[layout][style]")
+{
+    auto l = Layout::loadDirectory(QStringLiteral(VTM_SEED_DIR));
+    REQUIRE(l);
+    auto m = *l;
+    Theme builtIn;
+    builtIn.extra.insert(u"styleId"_s, u"touch"_s);
+    REQUIRE(l->useStyle(u"touch"_s, builtIn));
+    REQUIRE(m.useStyle(u"modern"_s, Theme{}));
+    CHECK(Layout::styleOf(l->theme) == u"touch"_s);
+    CHECK(Layout::arrangedStyle(l->theme) == u"modern"_s);
+    for (const Page &p : l->pages) {
+        const Page *same = m.page(p.id);
+        REQUIRE(same);
+        INFO(p.id.toStdString());
+        for (qsizetype i = 0; i < p.zones.size() && i < same->zones.size(); ++i)
+            CHECK(p.zones[i].rect == same->zones[i].rect);
+    }
+    // Back to Classic: every button where it was.
+    const auto classic = Layout::loadDirectory(QStringLiteral(VTM_SEED_DIR));
+    REQUIRE(l->useStyle(u"classic"_s, Theme{}));
+    for (const Page &p : l->pages) {
+        const Page *was = classic->page(p.id);
+        REQUIRE(was);
+        INFO(p.id.toStdString());
+        for (qsizetype i = 0; i < p.zones.size() && i < was->zones.size(); ++i)
+            CHECK(p.zones[i].rect == was->zones[i].rect);
+    }
+}
+
+TEST_CASE("Store style: a style's own pages stand in, except for pages the store changed", "[layout][style]")
+{
+    auto starter = Layout::loadDirectory(QStringLiteral(VTM_SEED_DIR));
+    REQUIRE(starter);
+    REQUIRE(starter->page(u"tables"_s));
+    REQUIRE(starter->page(u"settle"_s));
+    Layout l = *starter;
+    // New Screens' own versions of Tables and Pay.
+    for (const QString &id : {u"tables"_s, u"settle"_s}) {
+        Page v = makePage(id + u"-touch"_s);
+        v.variantOf = id;
+        v.inStyle = u"touch"_s;
+        Zone z;
+        z.id = u"new-look"_s;
+        z.kind = u"button"_s;
+        z.rect = QRect(0, 0, 200, 100);
+        v.zones = {z};
+        l.pages.append(v);
+    }
+    // The store moved a button on Pay; Tables is as installed.
+    QHash<QString, QString> installed{{u"tables"_s, Layout::fingerprint(*starter->page(u"tables"_s))},
+                                      {u"settle"_s, Layout::fingerprint(*starter->page(u"settle"_s))}};
+    l.page(u"settle"_s)->zones[0].rect.translate(8, 8);
+
+    CHECK(l.keepEditedPages(u"touch"_s, *starter, installed) == QStringList{u"settle"_s});
+    const Layout shown = l.forStyle(u"touch"_s);
+    CHECK(shown.page(u"tables"_s)->zone(u"new-look"_s));        // the new version stands in
+    CHECK_FALSE(shown.page(u"settle"_s)->zone(u"new-look"_s));  // the store's own stays
+    CHECK(shown.page(u"settle"_s)->zones.size() == starter->page(u"settle"_s)->zones.size());
+    // In Modern, neither: the style's own pages are New Screens' only.
+    const Layout modern = l.forStyle(u"modern"_s);
+    CHECK_FALSE(modern.page(u"tables"_s)->zone(u"new-look"_s));
+    CHECK_FALSE(modern.page(u"tables-touch"_s));
+    // Saved and read back: still kept.
+    const auto again = Layout::fromJson(l.toJson());
+    REQUIRE(again);
+    CHECK_FALSE(again->forStyle(u"touch"_s).page(u"settle"_s)->zone(u"new-look"_s));
+    // A store from before installs were kept: compared with ViewTouch's own.
+    Layout old = l;
+    old.page(u"settle"_s)->extra.remove(u"keepOwn"_s);
+    CHECK(old.keepEditedPages(u"touch"_s, *starter, {}) == QStringList{u"settle"_s});
+}
+
+TEST_CASE("Store style: New Screens is a style the store can save, and its theme comes with ViewTouch", "[layout][style]")
+{
+    CHECK(vt::app::settingsFromJson(QJsonObject{{u"style"_s, u"touch"_s}}).style == "touch");
+    QFile f(QStringLiteral(VTM_SEED_DIR "/themes/touch.json"));
+    REQUIRE(f.open(QIODevice::ReadOnly));
+    const QJsonObject t = QJsonDocument::fromJson(f.readAll()).object();
+    CHECK(t.value(u"styleId"_s).toString() == u"touch"_s);
+    CHECK(t.value(u"palette"_s).toObject().contains(u"accent"_s));
+}
+
 TEST_CASE("Store style: a store that was in Legacy opens in Modern, Legacy's pages and theme left behind", "[layout][style]")
 {
     auto l = Layout::loadDirectory(QStringLiteral(VTM_SEED_DIR));

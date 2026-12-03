@@ -208,6 +208,12 @@ public:
 
     // Change the choices of an unsent item: opens the Choose page for it.
     Q_INVOKABLE void chooseLine(qint64 lineId);
+    // No, Extra, Lite, Side or Sub for the touched item (the order list's
+    // sheet in the new screens): as its key on the order page does.
+    Q_INVOKABLE void qualify(const QString &qualifier);
+    // A widget's own keys (the phone's tab bar): their actions, from the
+    // page, run as a button's are.
+    Q_INVOKABLE void perform(const QVariantList &actions);
     // Modifier choices done: back to the menu once the required ones are made.
     Q_INVOKABLE void finishChoosing();
 

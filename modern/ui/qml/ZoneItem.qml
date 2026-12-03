@@ -24,6 +24,7 @@ Item {
     required property var props
     required property bool soldOut   // its item is 86'd: shown, not orderable
     required property var showWhen   // show/hide rules (LayoutController::ruleShows does the same)
+    required property bool needsCheck   // pays or settles the check: dimmed while none is open
     required property string itemId  // the item it orders (empty: it doesn't)
     required property int zoneRotation   // turned about its middle, degrees clockwise
     // Running low: how many can still be made (-1: plenty, or not an item).
@@ -108,7 +109,7 @@ Item {
     // new, yellow for soon, vermilion for late (with LATE on it).
     readonly property bool colorSafe: !!(pos && !editing && pos.userPrefs.colorSafe)
     readonly property var safeColors: ({
-        tableMine: "#0072b2", tableOpen: "#e69f00", tableCurrent: "#56b4e9", tableLong: "#f0e442",
+        tableMine: "#0072b2", tableOpen: "#8c8c8c", tableCurrent: "#56b4e9", tableLong: "#f0e442",
         tableWaiting: "#e69f00", tableLate: "#d55e00",
         tableReserved: "#cc79a7", tableDirty: "#6b5d52", tableFree: "#0072b2", tableCleaning: "#56b4e9",
         kitchenNew: "#0072b2", kitchenWarn: "#f0e442", kitchenLate: "#d55e00", kitchenReady: "#009e73",
@@ -244,7 +245,7 @@ Item {
         "soldOutList", "orderList", "loginPad", "guestCount", "numPad",
         "paymentPanel", "checkList", "keyboard", "clock", "logoutPanel", "statusBar",
         "adminPanel", "reportView", "drawerPanel", "endOfDay", "splitCheck", "kitchenDisplay", "customerInfo",
-        "customerLookup", "giftCard", "waitlist", "schedule", "factoryReset", "legacyImport", "tablesSetup", "messageComposer", "network", "receiveDelivery", "stockCount", "wasteLog", "storeCheck", "prepLabels", "checkSearch", "orderLater", "menuGrid", "menuCategories", "menuBuilder", "timeClock", "dashboard", "checklist", "hostStand", "busList", "prepCounts", "returnPicker", "deliveryBoard", "decor", "floorPlan", "tableKey", "truckOrders", "vtAi"]
+        "customerLookup", "giftCard", "waitlist", "schedule", "factoryReset", "legacyImport", "tablesSetup", "messageComposer", "network", "receiveDelivery", "stockCount", "wasteLog", "storeCheck", "prepLabels", "checkSearch", "orderLater", "menuGrid", "menuCategories", "menuBuilder", "timeClock", "dashboard", "checklist", "hostStand", "busList", "prepCounts", "returnPicker", "deliveryBoard", "decor", "floorPlan", "tableKey", "truckOrders", "vtAi", "tabBar"]
     readonly property bool hasWidget: isWidget && builtWidgets.includes(kind)
     readonly property bool interactive: zoneEnabled && behavior !== "passthrough"
                                         && (kind === "button" || kind === "image")
@@ -266,7 +267,10 @@ Item {
     visible: (kind !== "comment" || editing) && (ruleShows || editing) && (!emptyLogo || editing)   // notes: editor only
     // Template zones are dimmed while editing: they belong to another page;
     // so are zones whose rules hide them right now.
-    opacity: (st.opacity ?? 1) * (editing && (inherited || !ruleShows) ? 0.45 : 1)
+    opacity: (st.opacity ?? 1) * (editing && (inherited || !ruleShows) ? 0.45 : 1) * (waitsForCheck ? 0.4 : 1)
+    // Cash, Card, Close Check... with no check open: there to see, plainly
+    // not ready (touching one still says why).
+    readonly property bool waitsForCheck: needsCheck && !editing && !!pos && pos.loggedIn && !pos.hasCheck
 
     ZoneShape {
         visible: zone.kind !== "decor"   // floor plan pieces draw themselves
@@ -298,6 +302,27 @@ Item {
         }
     }
 
+    // Its icon (props.icon, assets/icons): over the words in their color,
+    // or alone and larger on a button with none. Not over a picture.
+    readonly property string iconName: !isWidget && props && typeof props.icon === "string" && !picture.active ? props.icon : ""
+    Loader {
+        id: iconLoader
+        active: zone.iconName !== ""
+        visible: active && item && item.known
+        readonly property real inset: (zone.st.frameWidth ?? 3) + 8
+        readonly property real side: zone.label === "" ? Math.min(zone.width, zone.height) * 0.5
+                                   : Math.min(zone.height * 0.34, zone.width * 0.4, Ui.px(40))
+        width: side
+        height: side
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: zone.label === "" ? (zone.height - side) / 2 : Math.max(inset, zone.height * 0.42 - side)
+        sourceComponent: Icon {
+            objectName: "zoneIcon"
+            name: zone.iconName
+            color: zone.ink
+        }
+    }
+
     Text {
         textFormat: Text.PlainText
         id: caption
@@ -308,7 +333,8 @@ Item {
             : zone.fill(qsTranslate("Page", zone.label))
         anchors.fill: parent
         anchors.margins: (zone.st.frameWidth ?? 3) + 8
-        anchors.topMargin: picture.visible ? parent.height * 0.7 : anchors.margins
+        anchors.topMargin: picture.visible ? parent.height * 0.7
+                         : iconLoader.visible ? parent.height * 0.46 : anchors.margins
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap

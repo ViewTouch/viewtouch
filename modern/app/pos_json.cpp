@@ -175,7 +175,7 @@ QJsonObject toJson(const Check &c)
             {u"kind"_s, qs(toString(p.kind))}, {u"amount"_s, qint64(p.amount.cents())}, {u"percentBp"_s, qint64(p.percentBp)},
             {u"tip"_s, qint64(p.tip.cents())}, {u"reference"_s, qs(p.reference)}, {u"staffMeal"_s, p.staffMeal},
             {u"processor"_s, qs(p.processor)}, {u"cardBrand"_s, qs(p.cardBrand)}, {u"last4"_s, qs(p.last4)},
-            {u"offline"_s, qs(p.offline)}, {u"surcharge"_s, qint64(p.surcharge.cents())},
+            {u"offline"_s, qs(p.offline)}, {u"surcharge"_s, qint64(p.surcharge.cents())}, {u"signature"_s, qs(p.signature)},
             {u"surchargeBp"_s, qint64(p.surchargeBp)}, {u"funding"_s, qs(p.funding)},
             {u"returnedBack"_s, qint64(p.returnedBack.cents())},
             {u"classShares"_s, [&p] {
@@ -327,6 +327,7 @@ std::optional<Check> checkFromJson(const QJsonObject &o)
         p.cardBrand = ss(po.value(u"cardBrand").toString());
         p.last4 = ss(po.value(u"last4").toString());
         p.offline = ss(po.value(u"offline").toString());
+        p.signature = ss(po.value(u"signature").toString());
         p.surcharge = money(po.value(u"surcharge"));
         p.surchargeBp = fraction(po.value(u"surchargeBp"), 10000);
         p.funding = ss(po.value(u"funding").toString());
@@ -1197,7 +1198,7 @@ QJsonObject toJson(const PosSettings &s)
         {u"idAge"_s, s.idAge},
         {u"kitchenSounds"_s, s.kitchenSounds},
         {u"busMinutes"_s, s.busMinutes},
-        {u"screensUpdate"_s, s.screensUpdate}, {u"style"_s, qs(s.style)}, {u"textEffect"_s, qs(s.textEffect)},
+        {u"screensUpdate"_s, s.screensUpdate}, {u"style"_s, qs(s.style)}, {u"styleBefore"_s, qs(s.styleBefore)}, {u"textEffect"_s, qs(s.textEffect)},
         {u"screenSaverMinutes"_s, s.screenSaverMinutes},
         {u"replicaKey"_s, qs(s.replicaKey)}, {u"language"_s, qs(s.language)},
         {u"startPages"_s, [&] {
@@ -1396,6 +1397,7 @@ QJsonObject toJson(const PosSettings &s)
         {u"surchargeBp"_s, qint64(s.surchargeBp)}, {u"cashDiscountBp"_s, qint64(s.cashDiscountBp)},
         {u"maintainerPinSalt"_s, qs(s.maintainerPinSalt)}, {u"maintainerPinHash"_s, qs(s.maintainerPinHash)},
         {u"stripeLocation"_s, qs(s.stripeLocation)}, {u"cardTipOn"_s, qs(s.cardTipOn)},
+        {u"signature"_s, qs(s.signature)}, {u"signatureOver"_s, qint64(s.signatureOver)},
         {u"stripeReaders"_s, [&] {
              QJsonArray a;
              for (const PosSettings::StripeReader &r : s.stripeReaders)
@@ -1521,8 +1523,12 @@ PosSettings settingsFromJson(const QJsonObject &o)
     // Legacy (the original ViewTouch's pages) is gone: a store that had it gets Modern.
     if (const QString style = o.value(u"style").toString(); style == u"modern" || style == u"legacy")
         s.style = "modern";
+    else if (style == u"touch")
+        s.style = "touch";
     else
         s.style = "classic";
+    if (const QString before = o.value(u"styleBefore").toString(); before == u"classic" || before == u"modern")
+        s.styleBefore = ss(before);
     s.screenSaverMinutes = std::clamp(o.value(u"screenSaverMinutes").toInt(10), 0, 240);
     s.replicaKey = ss(o.value(u"replicaKey").toString());
     s.language = ss(o.value(u"language").toString(u"en"_s));
@@ -1769,6 +1775,9 @@ PosSettings settingsFromJson(const QJsonObject &o)
         s.cardCurrency = "usd";
     s.stripeLocation = ss(o.value(u"stripeLocation").toString());
     s.cardTipOn = ss(o.value(u"cardTipOn").toString());
+    if (const QString sign = o.value(u"signature").toString(); sign == u"over" || sign == u"always")
+        s.signature = ss(sign);
+    s.signatureOver = std::max<std::int64_t>(0, o.value(u"signatureOver").toInteger(2500));
     for (const QJsonValue &v : o.value(u"stripeReaders").toArray()) {
         const QJsonObject r = v.toObject();
         s.stripeReaders.push_back({ss(r.value(u"id").toString()), ss(r.value(u"label").toString()),

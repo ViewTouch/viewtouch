@@ -93,14 +93,16 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: w.height * 0.11
             radius: 8
-            color: "#10141a"
+            color: Ui.isLight ? Ui.sunken : "#10141a"
+            border.width: Ui.isLight ? 1 : 0
+            border.color: Ui.line
             Text {
                 textFormat: Text.PlainText
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 verticalAlignment: Text.AlignVCenter
                 text: w.pos && w.pos.textEntry !== "" ? w.pos.textEntry + "▏" : (w.zone && w.zone.props && w.zone.props.placeholder ? qsTranslate("Page", w.zone.props.placeholder) : qsTr("Type a note…"))
-                color: w.pos && w.pos.textEntry !== "" ? "white" : Ui.muted
+                color: w.pos && w.pos.textEntry !== "" ? (Ui.isLight ? Ui.text : "white") : Ui.muted
                 font.family: w.zone.st.font ?? Ui.font
                 font.pixelSize: parent.height * 0.45
                 // What's typed: its end shows. The hint: smaller to fit (a

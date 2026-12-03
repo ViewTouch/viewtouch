@@ -47,6 +47,9 @@ Item {
     readonly property var totals: pos ? pos.totals : ({})
     readonly property bool paid: pos !== null && pos.payments.length > 0
     readonly property bool controls: !(zone && zone.props && zone.props.controls === false)
+    // props.qualifiers (the new screens): No, Extra, Lite, Side and Sub on the
+    // touched line itself, in place of a row of them on the page.
+    readonly property bool qualifierKeys: !!(zone && zone.props && zone.props.qualifiers === true)
     // The course Fire would send next (the lowest one on hold).
     readonly property int nextCourse: {
         let next = 0
@@ -862,6 +865,34 @@ Item {
                             fontScale: 0.45
                             text: qsTr("Move…")
                             onClicked: sheet.mode = "move"
+                        }
+                    }
+                    // The touched item's No / Extra / Lite / Side / Sub: lit while
+                    // one waits for its choice (the Choose page opens for it).
+                    Row {
+                        id: qualifierBar
+                        objectName: "lineQualifiers"
+                        visible: w.qualifierKeys && row.modelData.selected && !row.modelData.sent
+                                 && !row.modelData.voided && !row.modelData.returning
+                        Layout.topMargin: w.unit * 0.25
+                        Layout.leftMargin: w.unit * 0.8
+                        spacing: w.unit * 0.25
+                        readonly property var kinds: [{ id: "no", text: qsTr("No") }, { id: "extra", text: qsTr("Extra") },
+                                                      { id: "lite", text: qsTr("Lite") }, { id: "side", text: qsTr("Side") },
+                                                      { id: "sub", text: qsTr("Sub") }]
+                        readonly property real keyW: (col.width - w.unit * 0.8 - spacing * 5) / 5
+                        Repeater {
+                            model: qualifierBar.visible ? qualifierBar.kinds : []
+                            delegate: WidgetKey {
+                                required property var modelData
+                                objectName: "lineQualifier-" + modelData.id
+                                width: qualifierBar.keyW
+                                height: Math.max(w.unit * 1.6, w.tapH)
+                                fontScale: 0.42
+                                text: modelData.text
+                                accent: w.pos && w.pos.pendingQualifier === modelData.id
+                                onClicked: w.zone.controller.qualify(modelData.id)
+                            }
                         }
                     }
                 }

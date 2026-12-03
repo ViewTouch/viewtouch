@@ -73,13 +73,14 @@ QString Navigator::indexPage() const
 {
     if (!lastIndex_.isEmpty())
         return lastIndex_;
+    // (A page's version, a style's or a phone's, stands in for it: never one to go to by itself.)
     for (const layout::Page &p : layout_->pages) {
-        if (p.kind == u"index" && !mealPeriod_.isEmpty() && p.mealPeriod == mealPeriod_)
+        if (p.kind == u"index" && p.variantOf.isEmpty() && !mealPeriod_.isEmpty() && p.mealPeriod == mealPeriod_)
             return p.id;
     }
     // No page for this period: an all-day one, else the first.
     for (const layout::Page &p : layout_->pages) {
-        if (p.kind == u"index" && p.mealPeriod == u"all")
+        if (p.kind == u"index" && p.variantOf.isEmpty() && p.mealPeriod == u"all")
             return p.id;
     }
     const layout::Page *p = layout_->firstPageOfKind(u"index"_s);

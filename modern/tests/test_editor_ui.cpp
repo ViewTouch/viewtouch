@@ -1,13 +1,17 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "layout/schema.hh"
 #include "layout_fixture.hh"
 #include "layoutcontroller.hh"
 #include "qt_catch.hh"
 
+#include <QJsonArray>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QTest>
+
+#include <functional>
 
 using namespace Qt::StringLiterals;
 using vt::layout::Layout;
@@ -19,8 +23,9 @@ namespace {
 
 class Ui {
 public:
-    explicit Ui(const QString &page, bool edit = true)
-        : controller(seed())
+    // (change: the starter pages changed first, for this test.)
+    explicit Ui(const QString &page, bool edit = true, const std::function<void(Layout &)> &change = {})
+        : controller(seed(change))
     {
         controller.showPage(page);
         if (edit)
@@ -38,10 +43,12 @@ public:
         settle();
     }
 
-    static Layout seed()
+    static Layout seed(const std::function<void(Layout &)> &change = {})
     {
         auto l = vt::test::loadTestLayout();
         REQUIRE(l);
+        if (change)
+            change(*l);
         return *l;
     }
 
@@ -225,4 +232,58 @@ TEST_CASE("UI: a finger's tap that wanders a little selects without moving; a co
     CHECK(after.topLeft() == before.topLeft());     // resized, not moved
     CHECK(after.width() > before.width());
     CHECK(after.height() > before.height());
+}
+
+TEST_CASE("UI: a button's icon, over its words or alone; a name it doesn't know draws nothing", "[ui][icons]")
+{
+    auto iconOn = [](Layout &l, const QString &zone, const QString &icon, bool keepLabel) {
+        for (vt::layout::Zone &z : l.page(u"index-lunch"_s)->zones)
+            if (z.id == zone) {
+                z.props.insert(u"icon"_s, icon);
+                if (!keepLabel)
+                    z.label.clear();
+            }
+    };
+    Ui ui(u"index-lunch"_s, false, [&](Layout &l) {
+        iconOn(l, u"cat-menu-all"_s, u"utensils"_s, true);
+        iconOn(l, u"cat-menu-popular"_s, u"star"_s, false);
+        iconOn(l, u"title"_s, u"no-such-icon"_s, true);   // a label: not a button, but drawn the same way
+    });
+    // Every icon on the screen (made by a Loader: found among the items drawn).
+    QList<QQuickItem *> all;
+    std::function<void(QQuickItem *)> walk = [&](QQuickItem *item) {
+        if (item->objectName() == u"zoneIcon"_s)
+            all << item;
+        for (QQuickItem *c : item->childItems())
+            walk(c);
+    };
+    walk(ui.window->contentItem());
+    QList<QQuickItem *> icons;
+    for (QQuickItem *i : all)
+        if (i->property("known").toBool() && i->isVisible())
+            icons << i;
+    REQUIRE(icons.size() == 2);
+    // Over the words, the icon sits in the button's top half; alone, it's centered.
+    auto zoneOf = [](QQuickItem *icon) { return icon->parentItem()->parentItem(); };
+    for (QQuickItem *icon : icons) {
+        const QQuickItem *zone = zoneOf(icon);
+        const QPointF mid = icon->mapToItem(zone, QPointF(icon->width() / 2, icon->height() / 2));
+        CHECK(icon->width() > 10);
+        CHECK(qAbs(mid.x() - zone->width() / 2) < 2);
+        if (icon->property("name").toString() == u"star"_s)
+            CHECK(qAbs(mid.y() - zone->height() / 2) < 2);
+        else
+            CHECK(mid.y() < zone->height() / 2);
+    }
+    // An unknown name: nothing drawn, the words as before.
+    CHECK(all.size() == 3);
+    for (QQuickItem *i : all)
+        if (i->property("name").toString() == u"no-such-icon"_s)
+            CHECK_FALSE(i->property("known").toBool());
+    // The page editor offers the icons on buttons.
+    bool offered = false;
+    for (const QJsonValue &f : vt::layout::schema::zoneFields(u"button"_s))
+        if (f[u"path"_s] == u"props.icon"_s)
+            offered = f[u"options"_s].toArray().size() > 60;
+    CHECK(offered);
 }

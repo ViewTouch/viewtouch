@@ -61,6 +61,19 @@ Item {
             elide: Text.ElideRight
         }
 
+        // Nothing to pay yet: what to do instead (the payment keys are dimmed).
+        Text {
+            objectName: "payNothingOpen"
+            textFormat: Text.PlainText
+            visible: !!w.pos && !w.pos.hasCheck
+            text: qsTr("Start an order, or open a check from Tables or Checks, to take a payment.")
+            color: Ui.textSoft
+            font.family: w.face
+            font.pixelSize: w.unit * 0.85
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
         ColumnLayout {
             visible: w.pos && w.pos.hasCheck
             Layout.fillWidth: true

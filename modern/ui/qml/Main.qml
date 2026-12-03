@@ -130,7 +130,7 @@ ApplicationWindow {
     readonly property bool pageCovered: selfOrder.visible || nowServing.visible || menuBoard.visible || root.controller.asleep || cardWait.visible
                                         || receiptSheet.visible || setupLoader.active || jobChooser.visible || cashTipsPrompt.visible
                                         || approvalPad.visible || allergySheet.visible || couponSheet.visible || lookSheet.visible || holdSheet.visible || exemptSheet.visible
-                                        || TouchGuard.sheetOpen || reasonSheet.visible || handoffSheet.visible
+                                        || TouchGuard.sheetOpen || reasonSheet.visible || handoffSheet.visible || guestHandoff.visible
 
     Loader {
         active: root.customerDisplay
@@ -182,11 +182,14 @@ ApplicationWindow {
 
             PageView {
                 id: pageView
+                objectName: "pageView"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: root.editing ? 12 : 0
-                // A phone: under the message across the top, not behind it.
-                Layout.topMargin: (root.editing ? 12 : 0) + (messages.compact ? messages.height : 0)
+                // Under the message across the top, not behind it: covered, the
+                // page's top row (its tabs, Back, Quick Order) couldn't be touched
+                // until someone touched OK. (No message: its height is 0.)
+                Layout.topMargin: (root.editing ? 12 : 0) + messages.height
                 // Off while something covers the whole screen: Qt still offers a
                 // touch to the tap handlers underneath whatever took it, so the
                 // page's buttons were pressed through the kiosk, a sheet or the
@@ -1099,6 +1102,7 @@ ApplicationWindow {
     // Messages from other screens, across the top.
     MessageBanner {
         id: messages
+        objectName: "messageBanner"
         compact: root.controller.formFactor === "phone"
         anchors.top: parent.top
         anchors.left: parent.left
@@ -1582,9 +1586,20 @@ ApplicationWindow {
 
     HandoffSheet {
         id: handoffSheet
+        objectName: "handoffSheet"
         anchors.fill: parent
         z: 58
         pos: root.controller.pos as PosService
+        held: messages.visible
+    }
+
+    // A handheld in the guest's hands (Hand to Guest): theirs until the server's PIN.
+    GuestHandoff {
+        id: guestHandoff
+        anchors.fill: parent
+        z: 59
+        pos: root.controller.pos as PosService
+        controller: root.controller
     }
 
     ApprovalPad {

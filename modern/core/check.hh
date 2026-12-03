@@ -168,6 +168,10 @@ struct Payment {
     // reach Stripe (reference: "offline:<id>"), "declined" by the bank once
     // it did, "seen" when a manager has dealt with that. Empty: online.
     std::string offline;
+    // Card: the guest's signature on the screen (when the store asks for
+    // one): strokes of points on a 1000 x 400 pad, "x,y x,y;x,y ..."; "-"
+    // when it was asked and skipped (the guest had gone).
+    std::string signature;
 
     bool operator==(const Payment &) const = default;
 };

@@ -39,6 +39,7 @@ QHash<int, QByteArray> ZoneModel::roleNames() const
         {ShowWhenRole, "showWhen"},
         {ItemIdRole, "itemId"},
         {RotationRole, "zoneRotation"},
+        {NeedsCheckRole, "needsCheck"},
     };
 }
 

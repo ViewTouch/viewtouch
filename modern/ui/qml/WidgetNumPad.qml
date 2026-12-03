@@ -24,8 +24,12 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: w.height * 0.15
+            objectName: "numPadDisplay"
             radius: 8
-            color: "#10141a"
+            // A light look: a light well, dark digits (not a black box on a white page).
+            color: Ui.isLight ? Ui.sunken : "#10141a"
+            border.width: Ui.isLight ? 1 : 0
+            border.color: Ui.line
             Text {
                 textFormat: Text.PlainText
                 anchors.fill: parent
@@ -42,7 +46,7 @@ Item {
                     : w.amount ? (w.pos.entry !== "" ? w.pos.entryAmount
                                                 : w.pos.hasCheck ? qsTr("Amount") : w.pos.entryAmount)
                                               : (w.pos.entry === "" ? "0" : w.pos.entry)
-                color: w.pos && w.pos.entry === "" ? Ui.muted : "white"
+                color: w.pos && w.pos.entry === "" ? Ui.muted : Ui.isLight ? Ui.text : "white"
                 font.family: w.zone.st.font ?? Ui.font
                 // Shrunk to fit the width: on a phone the hint ("or type the
                 // number", "Balance due") was cut off at the left.

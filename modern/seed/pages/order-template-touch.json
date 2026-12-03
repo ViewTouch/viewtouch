@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "id": "order-template-touch",
+  "name": "Order Template (new screens)",
+  "kind": "template",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "grid": 8,
+  "variantOf": "order-template",
+  "inStyle": "touch",
+  "contentArea": {
+    "x": 592,
+    "y": 8,
+    "w": 1312,
+    "h": 948
+  },
+  "zones": [
+    {
+      "id": "order-list",
+      "shared": true,
+      "rect": {
+        "x": 16,
+        "y": 8,
+        "w": 560,
+        "h": 948
+      },
+      "own": {
+        "props.qualifiers": true
+      }
+    },
+    {
+      "id": "flow-tables",
+      "shared": true,
+      "rect": {
+        "x": 16,
+        "y": 972,
+        "w": 176,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "layout-grid"
+      }
+    },
+    {
+      "id": "flow-orders",
+      "shared": true,
+      "rect": {
+        "x": 16,
+        "y": 972,
+        "w": 176,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "list"
+      }
+    },
+    {
+      "id": "flow-logout",
+      "shared": true,
+      "rect": {
+        "x": 16,
+        "y": 972,
+        "w": 176,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "log-out"
+      }
+    },
+    {
+      "id": "tab-note",
+      "shared": true,
+      "rect": {
+        "x": 208,
+        "y": 972,
+        "w": 176,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "notebook-pen"
+      }
+    },
+    {
+      "id": "tab-check",
+      "shared": true,
+      "rect": {
+        "x": 400,
+        "y": 972,
+        "w": 176,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "ellipsis",
+        "label": "More"
+      }
+    },
+    {
+      "id": "flow-void",
+      "shared": true,
+      "rect": {
+        "x": 592,
+        "y": 972,
+        "w": 200,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "trash-2"
+      }
+    },
+    {
+      "id": "flow-pay",
+      "shared": true,
+      "rect": {
+        "x": 1336,
+        "y": 972,
+        "w": 260,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "credit-card"
+      }
+    },
+    {
+      "id": "flow-send",
+      "shared": true,
+      "rect": {
+        "x": 1612,
+        "y": 972,
+        "w": 292,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "send"
+      }
+    },
+    {
+      "id": "flow-manager",
+      "shared": true,
+      "rect": {
+        "x": 1612,
+        "y": 972,
+        "w": 292,
+        "h": 98
+      },
+      "own": {
+        "props.icon": "settings"
+      }
+    }
+  ]
+}

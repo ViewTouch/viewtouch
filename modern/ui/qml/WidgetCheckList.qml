@@ -117,12 +117,14 @@ Item {
                 opacity: card.locked ? 0.55 : 1
             }
             readonly property bool locked: w.mode === "" && card.modelData.mayOpen === false
-            Text {
-                textFormat: Text.PlainText
+            Icon {
+                objectName: "lockedIcon"
                 visible: card.locked
                 anchors { right: parent.right; top: parent.top; margins: 22 }
-                text: "🔒"
-                font.pixelSize: w.px(24)
+                width: w.px(24)
+                height: w.px(24)
+                name: "lock"
+                color: "white"
             }
             Column {
                 anchors.fill: parent

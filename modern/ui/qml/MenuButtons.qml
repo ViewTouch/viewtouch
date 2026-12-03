@@ -45,7 +45,8 @@ Flickable {
     signal itemHeld(var item)
 
     readonly property bool photos: pagePhotos || category.photos === true
-    readonly property bool hidePrice: category.hidePrice === true
+    property bool alwaysPrices: false   // the page's: every price, whatever the category says
+    readonly property bool hidePrice: category.hidePrice === true && !alwaysPrices
     readonly property string buttonSize: category.buttonSize ?? ""
     readonly property real sizeWidth: ({ small: 190, medium: 270, large: 400 })[buttonSize] ?? 0
     readonly property real headerHeight: 44

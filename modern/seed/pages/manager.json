@@ -825,6 +825,56 @@
       ]
     },
     {
+      "id": "try-new-screens",
+      "kind": "button",
+      "rect": {
+        "x": 1520,
+        "y": 740,
+        "w": 352,
+        "h": 92
+      },
+      "shape": "rect",
+      "behavior": "blink",
+      "label": "Try the New Screens",
+      "actions": [
+        {
+          "type": "command",
+          "name": "tryNewScreens"
+        }
+      ],
+      "props": {
+        "icon": "sparkles"
+      },
+      "showWhen": {
+        "newScreens": false
+      }
+    },
+    {
+      "id": "leave-new-screens",
+      "kind": "button",
+      "rect": {
+        "x": 1520,
+        "y": 740,
+        "w": 352,
+        "h": 92
+      },
+      "shape": "rect",
+      "behavior": "blink",
+      "label": "Leave the New Screens",
+      "actions": [
+        {
+          "type": "command",
+          "name": "leaveNewScreens"
+        }
+      ],
+      "props": {
+        "icon": "undo-2"
+      },
+      "showWhen": {
+        "newScreens": true
+      }
+    },
+    {
       "id": "close-app",
       "kind": "button",
       "rect": {
@@ -1150,6 +1200,18 @@
       "ask-vtai": {
         "x": 48,
         "y": 854,
+        "w": 352,
+        "h": 92
+      },
+      "try-new-screens": {
+        "x": 1520,
+        "y": 756,
+        "w": 352,
+        "h": 92
+      },
+      "leave-new-screens": {
+        "x": 1520,
+        "y": 756,
         "w": 352,
         "h": 92
       }

@@ -83,6 +83,18 @@ QJsonObject showRule(const vt::layout::Zone &z)
     return rule;
 }
 
+// A key that pays, settles or sends the check (Cash, Card, Close Check, Void, Send, Print
+// Receipt...): it does nothing with no check open, so it looks it.
+bool needsCheck(const vt::layout::Zone &z)
+{
+    static const QStringList commands{u"closeCheck"_s, u"printReceipt"_s, u"removePayment"_s, u"askForTip"_s, u"handToGuest"_s, u"voidItem"_s, u"sendOrder"_s,
+                                      u"amountOff"_s, u"percentOff"_s, u"coupon"_s};
+    if (z.actions.isEmpty())
+        return false;
+    const vt::layout::Action &a = z.actions.first();
+    return a.type() == u"tender" || (a.type() == u"command" && commands.contains(a.str(u"name")));
+}
+
 // Page id of the first push/replace jump, used to light index tabs.
 QString primaryJumpTarget(const Layout &layout, const vt::layout::Zone &zone)
 {
@@ -1109,6 +1121,23 @@ void LayoutController::chooseLine(qint64 lineId)
     });
 }
 
+void LayoutController::qualify(const QString &qualifier)
+{
+    if (pos_ && !busy())
+        runAction(Action{QJsonObject{{u"type"_s, u"qualifier"_s}, {u"qualifier"_s, qualifier}}}, [](bool) {});
+}
+
+void LayoutController::perform(const QVariantList &actions)
+{
+    if (editing() || busy())
+        return;
+    clearExplanation();
+    QList<Action> chain;
+    for (const QVariant &v : actions)
+        chain.append(Action{QJsonObject::fromVariantMap(v.toMap())});
+    runChain(std::move(chain), 0, nav_.current());
+}
+
 void LayoutController::finishChoosing()
 {
     if (!pos_ || busy())
@@ -1855,9 +1884,15 @@ bool LayoutController::ruleShows(const QJsonObject &rule) const
     if (const QJsonValue vtai = rule.value(u"vtai"); vtai.isBool()
         && vtai.toBool() != (pos_ && pos_->vtai().value(u"installed"_s).toBool()))
         return false;
+    // The new screens on (true) or not (false): Try / Leave the New Screens.
+    if (const QJsonValue on = rule.value(u"newScreens"); on.isBool()
+        && on.toBool() != (vt::layout::Layout::styleOf(activeLayout().theme) == u"touch"))
+        return false;
     // The store's style (Store Settings -> Screens -> Style): a button only one style has.
+    // (The new screens are arranged as Modern: Modern's buttons are theirs too.)
     const QString style = rule.value(u"style").toString();
-    return style.isEmpty() || style == vt::layout::Layout::styleOf(activeLayout().theme);
+    return style.isEmpty() || style == vt::layout::Layout::styleOf(activeLayout().theme)
+           || style == vt::layout::Layout::arrangedStyle(activeLayout().theme);
 }
 
 bool LayoutController::triggerHotkey(const QString &key)
@@ -2558,7 +2593,8 @@ void LayoutController::runCommand(const QString &name, const QVariantMap &args, 
         {u"recallTicket"_s, {u"recallTicket"_s, {}}}, {u"cashOutTips"_s, {u"cashOutTips"_s, {}}},
         {u"clearText"_s, {u"textKey"_s, {u"clear"_s}}},
         {u"backupNow"_s, {u"backupNow"_s, {}}},
-        {u"askForTip"_s, {u"askForTip"_s, {}}},
+        {u"askForTip"_s, {u"askForTip"_s, {}}}, {u"handToGuest"_s, {u"handToGuest"_s, {}}},
+        {u"tryNewScreens"_s, {u"setNewScreens"_s, {true}}}, {u"leaveNewScreens"_s, {u"setNewScreens"_s, {false}}},
         {u"toggleTraining"_s, {u"toggleTraining"_s, {}}},
         {u"selfOrder"_s, {u"setSelfOrder"_s, {true}}},
         {u"rush"_s, {u"toggleFlag"_s, {u"rush"_s}}}, {u"vip"_s, {u"toggleFlag"_s, {u"vip"_s}}},
@@ -2746,11 +2782,16 @@ void LayoutController::refresh()
     const int canvasW = page ? page->canvas.width() : 1920;
     QList<ZoneModel::Row> rows;
     const QString style = vt::layout::Layout::styleOf(l.theme);
+    const QString arranged = vt::layout::Layout::arrangedStyle(l.theme);   // (the new screens: as Modern)
     for (const Layout::PlacedZone &pz : s.zones) {
         const vt::layout::Zone &z = *pz.zone;
         // Another style's button (showWhen.style): not on this screen at all.
         if (const QString only = z.extra.value(u"showWhen").toObject().value(u"style").toString();
-            !only.isEmpty() && only != style)
+            !only.isEmpty() && only != style && only != arranged)
+            continue;
+        // Try / Leave the New Screens (showWhen.newScreens): one or the other.
+        if (const QJsonValue on = z.extra.value(u"showWhen").toObject().value(u"newScreens");
+            on.isBool() && on.toBool() != (style == u"touch"))
             continue;
         // Laid out again for a phone: its own rect there, a plain shape, and
         // the look it has on its own page.
@@ -2805,6 +2846,7 @@ void LayoutController::refresh()
             {ZoneModel::ShowWhenRole, showRule(z).toVariantMap()},
             {ZoneModel::ItemIdRole, orders},
             {ZoneModel::RotationRole, moved ? 0 : vt::layout::rotationOf(z)},   // in rows on a phone: straight
+            {ZoneModel::NeedsCheckRole, needsCheck(z)},
         });
     }
     zones_.setRows(std::move(rows));
@@ -2881,6 +2923,9 @@ QString LayoutController::describeAction(const Action &a) const
             {u"toggleBreak"_s, QT_TR_NOOP("Starts or ends your break.")},
             {u"cashOutTips"_s, QT_TR_NOOP("Pays you the card tips you're owed, from the drawer.")},
             {u"askForTip"_s, QT_TR_NOOP("Shows tip choices to the guest on the customer screen.")},
+            {u"tryNewScreens"_s, QT_TR_NOOP("Manager: switches the store to the new screens (pages you changed stay as you made them).")},
+            {u"leaveNewScreens"_s, QT_TR_NOOP("Manager: back to the screens the store had before the new ones.")},
+            {u"handToGuest"_s, QT_TR_NOOP("A handheld: the guest's own screen to tip, pay by card, sign and choose a receipt; back to you by your PIN.")},
             {u"openTab"_s, QT_TR_NOOP("Opens a bar tab under the name typed.")},
             {u"coupon"_s, QT_TR_NOOP("Gives the check a coupon's discount: its code typed or scanned.")},
             {u"myLook"_s, QT_TR_NOOP("Aa: the person's own text size and text effect, in one touch.")},

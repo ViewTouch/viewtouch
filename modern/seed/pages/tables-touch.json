@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "id": "tables-touch",
+  "name": "Main (new screens)",
+  "kind": "tables",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "grid": 8,
+  "variantOf": "tables",
+  "inStyle": "touch",
+  "zones": [
+    {
+      "id": "table-key",
+      "shared": true,
+      "rect": {
+        "x": 16,
+        "y": 984,
+        "w": 1440,
+        "h": 72
+      }
+    },
+    {
+      "id": "status",
+      "shared": true,
+      "rect": {
+        "x": 1472,
+        "y": 12,
+        "w": 432,
+        "h": 140
+      }
+    },
+    {
+      "id": "quick",
+      "shared": true,
+      "rect": {
+        "x": 1472,
+        "y": 168,
+        "w": 432,
+        "h": 150
+      },
+      "own": {
+        "label": "New Check",
+        "props.icon": "plus",
+        "style.normal.fill": "#2f6fd6"
+      }
+    },
+    {
+      "id": "checks",
+      "shared": true,
+      "rect": {
+        "x": 1472,
+        "y": 334,
+        "w": 432,
+        "h": 110
+      },
+      "own": {
+        "props.icon": "receipt"
+      }
+    },
+    {
+      "id": "my-checks",
+      "shared": true,
+      "rect": {
+        "x": 1472,
+        "y": 460,
+        "w": 432,
+        "h": 480
+      }
+    },
+    {
+      "id": "more",
+      "kind": "tabBar",
+      "rect": {
+        "x": 1472,
+        "y": 956,
+        "w": 432,
+        "h": 108
+      },
+      "shape": "rect",
+      "behavior": "none",
+      "props": {
+        "tabs": [
+          {
+            "id": "more",
+            "label": "More",
+            "icon": "ellipsis",
+            "more": true
+          }
+        ],
+        "more": [
+          {
+            "id": "takeout",
+            "label": "Takeout",
+            "icon": "shopping-bag",
+            "actions": [
+              {
+                "type": "command",
+                "name": "startTakeout"
+              },
+              {
+                "type": "jump",
+                "mode": "index"
+              }
+            ]
+          },
+          {
+            "id": "delivery",
+            "label": "Delivery",
+            "icon": "truck",
+            "actions": [
+              {
+                "type": "command",
+                "name": "startDelivery"
+              },
+              {
+                "type": "jump",
+                "mode": "index"
+              }
+            ]
+          },
+          {
+            "id": "tabs",
+            "label": "Bar Tabs",
+            "icon": "beer",
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "page": "tabs"
+              }
+            ]
+          },
+          {
+            "id": "host",
+            "label": "Host Stand",
+            "icon": "users",
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "page": "seating"
+              }
+            ]
+          },
+          {
+            "id": "deliveries",
+            "label": "Deliveries",
+            "icon": "list-checks",
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "page": "deliveries"
+              }
+            ]
+          },
+          {
+            "id": "switch",
+            "label": "Switch User",
+            "icon": "users",
+            "actions": [
+              {
+                "type": "command",
+                "name": "logout"
+              }
+            ]
+          },
+          {
+            "id": "manager",
+            "label": "Manager",
+            "icon": "settings",
+            "manager": true,
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "role": "manager"
+              }
+            ]
+          },
+          {
+            "id": "logout",
+            "label": "Log Out",
+            "icon": "log-out",
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "role": "logout"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

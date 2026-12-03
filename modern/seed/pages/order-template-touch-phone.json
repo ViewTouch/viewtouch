@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "id": "order-template-touch-phone",
+  "name": "Order Template (new screens, phone)",
+  "kind": "template",
+  "canvas": {
+    "w": 1080,
+    "h": 2280
+  },
+  "grid": 8,
+  "variantOf": "order-template-touch",
+  "formFactor": "phone",
+  "contentArea": {
+    "x": 16,
+    "y": 660,
+    "w": 1048,
+    "h": 1288
+  },
+  "hiddenZones": [
+    "flow-tables",
+    "flow-orders",
+    "flow-logout",
+    "tab-note",
+    "tab-check",
+    "flow-pay"
+  ],
+  "zones": [
+    {
+      "id": "order-list",
+      "shared": true,
+      "rect": {
+        "x": 16,
+        "y": 12,
+        "w": 1048,
+        "h": 636
+      }
+    },
+    {
+      "id": "flow-void",
+      "shared": true,
+      "rect": {
+        "x": 16,
+        "y": 1960,
+        "w": 330,
+        "h": 136
+      }
+    },
+    {
+      "id": "flow-send",
+      "shared": true,
+      "rect": {
+        "x": 362,
+        "y": 1960,
+        "w": 702,
+        "h": 136
+      }
+    },
+    {
+      "id": "flow-manager",
+      "shared": true,
+      "rect": {
+        "x": 362,
+        "y": 1960,
+        "w": 702,
+        "h": 136
+      }
+    },
+    {
+      "id": "tab-bar",
+      "kind": "tabBar",
+      "rect": {
+        "x": 0,
+        "y": 2112,
+        "w": 1080,
+        "h": 168
+      },
+      "shape": "rect",
+      "behavior": "none",
+      "props": {
+        "tabs": [
+          {
+            "id": "tables",
+            "label": "Tables",
+            "icon": "layout-grid",
+            "kinds": [
+              "tables"
+            ],
+            "actions": [
+              {
+                "type": "command",
+                "name": "releaseCheck"
+              },
+              {
+                "type": "jump",
+                "mode": "replace",
+                "role": "tables"
+              }
+            ]
+          },
+          {
+            "id": "order",
+            "label": "Order",
+            "icon": "utensils",
+            "kinds": [
+              "index",
+              "items",
+              "modifier"
+            ],
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "index"
+              }
+            ]
+          },
+          {
+            "id": "checks",
+            "label": "Checks",
+            "icon": "receipt",
+            "pages": [
+              "check-list"
+            ],
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "role": "checkList"
+              }
+            ]
+          },
+          {
+            "id": "pay",
+            "label": "Pay",
+            "icon": "credit-card",
+            "kinds": [
+              "settle"
+            ],
+            "needsCheck": true,
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "role": "settle"
+              }
+            ]
+          },
+          {
+            "id": "more",
+            "label": "More",
+            "icon": "ellipsis",
+            "more": true
+          }
+        ],
+        "more": [
+          {
+            "id": "takeout",
+            "label": "Takeout",
+            "icon": "shopping-bag",
+            "actions": [
+              {
+                "type": "command",
+                "name": "startTakeout"
+              },
+              {
+                "type": "jump",
+                "mode": "index"
+              }
+            ]
+          },
+          {
+            "id": "delivery",
+            "label": "Delivery",
+            "icon": "truck",
+            "actions": [
+              {
+                "type": "command",
+                "name": "startDelivery"
+              },
+              {
+                "type": "jump",
+                "mode": "index"
+              }
+            ]
+          },
+          {
+            "id": "tabs",
+            "label": "Bar Tabs",
+            "icon": "beer",
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "page": "tabs"
+              }
+            ]
+          },
+          {
+            "id": "host",
+            "label": "Host Stand",
+            "icon": "users",
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "page": "seating"
+              }
+            ]
+          },
+          {
+            "id": "deliveries",
+            "label": "Deliveries",
+            "icon": "list-checks",
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "page": "deliveries"
+              }
+            ]
+          },
+          {
+            "id": "switch",
+            "label": "Switch User",
+            "icon": "users",
+            "actions": [
+              {
+                "type": "command",
+                "name": "logout"
+              }
+            ]
+          },
+          {
+            "id": "manager",
+            "label": "Manager",
+            "icon": "settings",
+            "manager": true,
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "role": "manager"
+              }
+            ]
+          },
+          {
+            "id": "logout",
+            "label": "Log Out",
+            "icon": "log-out",
+            "actions": [
+              {
+                "type": "jump",
+                "mode": "push",
+                "role": "logout"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

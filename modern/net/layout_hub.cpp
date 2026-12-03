@@ -29,9 +29,14 @@ bool LayoutHub::refreshStyle(const layout::Theme &builtIn)
     return save(l, &error, nullptr);
 }
 
-bool LayoutHub::useStyle(const QString &id, const layout::Theme &builtIn)
+bool LayoutHub::useStyle(const QString &id, const layout::Theme &builtIn,
+                         const std::function<void(layout::Layout &)> &before)
 {
     layout::Layout l = layout_;
+    if (layout::Layout::styleOf(l.theme) == id)
+        return false;
+    if (before)
+        before(l);
     if (!l.useStyle(id, builtIn))
         return false;
     QString error;

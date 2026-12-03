@@ -1470,7 +1470,7 @@ int runStore(const Args &cli, const Options &o)
     });
     // The store's style (Store Settings -> Screens -> Style): its theme on
     // every screen, now and whenever it's changed.
-    const auto applyStyle = [&hub, shared] {
+    const auto applyStyle = [&hub, shared, &store, haveStore] {
         const QString id = QString::fromStdString(shared->settings.style);
         QFile f(id == u"classic" ? u":/seed/theme.json"_s : u":/seed/themes/"_s + id + u".json"_s);
         if (!f.open(QIODevice::ReadOnly))
@@ -1479,7 +1479,16 @@ int runStore(const Args &cli, const Options &o)
         if (vt::layout::Layout::styleOf(hub.layout().theme) == id) {
             if (hub.refreshStyle(builtIn))   // a newer starter theme for it
                 qInfo().noquote() << "Style" << id << "updated";
-        } else if (hub.useStyle(id, builtIn)) {
+        } else if (hub.useStyle(id, builtIn, [&](vt::layout::Layout &l) {
+                       // Pages the store changed keep their own buttons in a style with pages of its own.
+                       const auto starter = vt::layout::Layout::loadDirectory(u":/seed"_s);
+                       if (!starter)
+                           return;
+                       const QStringList kept = l.keepEditedPages(
+                           id, *starter, haveStore ? store.starterState().installed : QHash<QString, QString>{});
+                       if (!kept.isEmpty())
+                           qInfo().noquote() << "Pages kept as the store made them in" << id << ":" << kept.join(u", ");
+                   })) {
             qInfo().noquote() << "Style:" << id;
         }
     };
