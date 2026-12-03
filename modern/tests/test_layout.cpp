@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "app/pos_json.hh"
 #include "layout/layout.hh"
 #include "qt_catch.hh"
 
@@ -439,6 +440,38 @@ TEST_CASE("Store style: Modern and back to Classic, the store's own theme change
     CHECK(l->resolveStyle(z, u"tables"_s, ZoneState::Normal) == classicLook);
     REQUIRE(l->useStyle(u"modern"_s, Theme{}));   // its own, not the built-in one
     CHECK(l->theme.style.normal.value(u"keyFill"_s).toString() == u"#222222"_s);
+}
+
+TEST_CASE("Store style: a store that was in Legacy opens in Modern, Legacy's pages and theme left behind", "[layout][style]")
+{
+    auto l = Layout::loadDirectory(QStringLiteral(VTM_SEED_DIR));
+    REQUIRE(l);
+    const qsizetype starterPages = l->pages.size();
+    // As an older ViewTouch left a store in Legacy: its own pages, its theme
+    // in use and Classic's waiting.
+    Page login = makePage(u"legacy-1"_s);
+    login.inStyle = u"legacy"_s;
+    login.variantOf = u"login"_s;
+    l->pages.append(login);
+    l->theme.extra.insert(u"styleId"_s, u"legacy"_s);
+    l->theme.extra.insert(u"otherStyles"_s, QJsonObject{{u"classic"_s, QJsonObject{}}});
+    l->theme.extra.insert(u"arranged"_s, u"classic"_s);
+
+    REQUIRE(l->useStyle(u"modern"_s, Theme{}));
+    CHECK(Layout::styleOf(l->theme) == u"modern"_s);
+    CHECK(l->pages.size() == starterPages);
+    CHECK_FALSE(l->page(u"legacy-1"_s));
+    const QJsonObject others = l->theme.extra.value(u"otherStyles"_s).toObject();
+    CHECK(others.contains(u"classic"_s));
+    CHECK_FALSE(others.contains(u"legacy"_s));   // nothing to switch back to
+}
+
+TEST_CASE("Store style: Legacy, saved by an older ViewTouch or sent by an old screen, is read as Modern", "[layout][style]")
+{
+    CHECK(vt::app::settingsFromJson(QJsonObject{{u"style"_s, u"legacy"_s}}).style == "modern");
+    CHECK(vt::app::settingsFromJson(QJsonObject{{u"style"_s, u"modern"_s}}).style == "modern");
+    CHECK(vt::app::settingsFromJson(QJsonObject{{u"style"_s, u"classic"_s}}).style == "classic");
+    CHECK(vt::app::settingsFromJson(QJsonObject{{u"style"_s, u"anything"_s}}).style == "classic");
 }
 
 TEST_CASE("Store style: the starter pages' buttons move to Modern's places and back; still never edited", "[layout][style]")

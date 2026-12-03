@@ -66,11 +66,6 @@ struct Options {
         u"The starter set a new store begins with (with --factory-reset, --reset-menu or --demo-data): restaurant, "
          "foodTruck or retail, and a menu after a colon: restaurant:sushi, restaurant:pizza, foodTruck:taqueria, "
          "retail:hardware, retail:books... (Menu Builder -> Start from a Template lists them)."_s, u"kind[:menu]"_s};
-    QCommandLineOption legacyPages{u"legacy-pages"_s,
-                                   u"Make the Legacy style's pages from the legacy ViewTouch's own files in <dir> "
-                                   "(vt_data, zone_db.dat, tables.dat) into --legacy-out (default seed/legacy)."_s,
-                                   u"dir"_s};
-    QCommandLineOption legacyOut{u"legacy-out"_s, u"Where --legacy-pages writes its pages."_s, u"dir"_s};
     QCommandLineOption importLegacy{u"import-legacy"_s,
                                     u"Bring a legacy ViewTouch store's menu and sales history (the sales into a store with no "
                                     "sales yet) over from its dat folder, then exit."_s,

@@ -95,7 +95,6 @@ if(Qt6_FOUND)
     add_library(vtm_legacy STATIC
         app/legacy/legacy_tokens.hh app/legacy/legacy_tokens.cpp
         app/legacy/legacy_files.hh app/legacy/legacy_files.cpp
-        app/legacy/legacy_pages.hh app/legacy/legacy_pages.cpp
         app/legacy/legacy_import.hh app/legacy/legacy_import.cpp
         app/legacy/legacy_apply.hh app/legacy/legacy_apply.cpp
     )
@@ -259,7 +258,7 @@ if(Qt6_FOUND)
             ui/qml/WidgetTimeClock.qml
             ui/qml/WidgetDashboard.qml
             ui/qml/RushRadarView.qml
-            ui/qml/WidgetChecklist.qml
+            ui/qml/WidgetDayChecklist.qml
             ui/qml/PagePreview.qml
             ui/qml/SetupGuide.qml
             ui/qml/LayoutGallery.qml

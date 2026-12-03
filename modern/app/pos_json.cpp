@@ -1518,8 +1518,9 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.autoLogoutMinutes = std::clamp(o.value(u"autoLogoutMinutes").toInt(0), 0, 120);
     s.phoneLockSeconds = std::clamp(o.value(u"phoneLockSeconds").toInt(30), -1, 3600);
     s.screensUpdate = o.value(u"screensUpdate").toBool(true);
+    // Legacy (the original ViewTouch's pages) is gone: a store that had it gets Modern.
     if (const QString style = o.value(u"style").toString(); style == u"modern" || style == u"legacy")
-        s.style = style.toStdString();
+        s.style = "modern";
     else
         s.style = "classic";
     s.screenSaverMinutes = std::clamp(o.value(u"screenSaverMinutes").toInt(10), 0, 240);

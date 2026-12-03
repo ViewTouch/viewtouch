@@ -261,18 +261,6 @@ bool Layout::arrangePage(Page &page, const QString &id, const QString &from)
     return true;
 }
 
-QList<Page> Layout::stylePages(const QString &style)
-{
-    QList<Page> out;
-    const QDir dir(u":/seed/"_s + style);
-    if (style.isEmpty() || style == u"classic" || style == u"modern" || !dir.exists())
-        return out;
-    for (const QString &file : dir.entryList({u"*.json"_s}, QDir::Files, QDir::Name))
-        if (const auto o = readJsonObject(dir.filePath(file), nullptr))
-            out.append(Page::fromJson(*o));
-    return out;
-}
-
 QString Layout::arrangedStyle(const Theme &theme)
 {
     if (const QString was = theme.extra.value(u"arranged").toString(); !was.isEmpty())
@@ -294,23 +282,24 @@ void Layout::arrangePages(const QStringList &ids)
     }
 }
 
-bool Layout::useStyle(const QString &id, const Theme &builtIn, const QList<Page> &stylePages)
+bool Layout::useStyle(const QString &id, const Theme &builtIn)
 {
     const QString was = styleOf(theme);
     if (id.isEmpty() || id == was)
         return false;
-    // The buttons go to the new style's places: Classic's or Modern's. A
-    // style with its own pages (Legacy) leaves them where they were (its own
-    // pages show in their places), and coming back moves them from there.
+    // The buttons go to the new style's places: Classic's or Modern's (a
+    // store leaving Legacy, which left them where they were, moves them
+    // from there).
     const QString from = arrangedStyle(theme);
     const QString to = id == u"classic" || id == u"modern" ? id : from;
     if (to != from)
         for (Page &p : pages)
             arrangePage(p, to, from);
-    for (const Page &p : stylePages)   // the first time: its pages (edited ones stay)
-        if (!page(p.id))
-            pages.append(p);
+    // Legacy, the original ViewTouch's pages, is no longer a style: a store
+    // that had it leaves its pages and its theme behind.
+    pages.removeIf([](const Page &p) { return p.inStyle == u"legacy"; });
     QJsonObject others = theme.extra.value(u"otherStyles").toObject();
+    others.remove(u"legacy"_s);
     QJsonObject leaving = theme.toJson();
     leaving.remove(u"otherStyles"_s);
     leaving.insert(u"styleId"_s, was);
@@ -318,7 +307,8 @@ bool Layout::useStyle(const QString &id, const Theme &builtIn, const QList<Page>
     if (!others.contains(id))
         next.extra.insert(u"builtIn"_s, themePrint(builtIn));
     others.remove(id);
-    others.insert(was, leaving);
+    if (was != u"legacy")
+        others.insert(was, leaving);
     next.extra.insert(u"styleId"_s, id);
     next.extra.insert(u"otherStyles"_s, others);
     next.extra.insert(u"arranged"_s, to);

@@ -440,8 +440,9 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
         if (record.contains(u"phoneLockSeconds"_s))
             s_->settings.phoneLockSeconds = std::clamp(record.value(u"phoneLockSeconds"_s).toInt(), -1, 3600);
         if (record.contains(u"style"_s)) {
+            // Legacy (the original ViewTouch's pages) is gone: Modern in its place.
             if (const QString style = record.value(u"style"_s).toString(); style == u"modern" || style == u"legacy")
-                s_->settings.style = ss(style);
+                s_->settings.style = "modern";
             else
                 s_->settings.style = "classic";
         }

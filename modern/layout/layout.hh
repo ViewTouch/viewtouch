@@ -58,8 +58,7 @@ public:
     // "enforce" (normal, selected, disabled, background) is its look over
     // the pages' own (frames, shadows, fonts, textures; not colors).
     static QString styleOf(const Theme &theme);
-    // `stylePages`: the style's own pages (Legacy's), added the first time.
-    bool useStyle(const QString &id, const Theme &builtIn, const QList<Page> &stylePages = {});
+    bool useStyle(const QString &id, const Theme &builtIn);
     // A style's theme as ViewTouch made it ("builtIn": the fingerprint of the
     // starter theme it is), never changed here: a newer starter theme for it
     // takes its place (like a starter page). A theme the store changed stays.
@@ -133,8 +132,6 @@ public:
     std::optional<Reframe> styleFrame(const QString &pageId, const QString &style) const;
     // The Classic or Modern places the pages are in (Legacy leaves them as they were).
     static QString arrangedStyle(const Theme &theme);
-    // A style's own starter pages (qrc:/seed/<style>/*.json: Legacy's); none for most.
-    static QList<Page> stylePages(const QString &style);
 
 private:
     // Versions standing in for their pages: a way of serving's or a style's.

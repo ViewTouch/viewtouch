@@ -401,9 +401,12 @@ Item {
         enabled: !zone.editing   // arranging a page must not ring up sales
         onActiveChanged: load()
         Component.onCompleted: load()
+        // "checklist" (the day's tasks) and "checkList" (open checks) would be one
+        // file name on a Mac or Windows disk, which ignores case.
+        readonly property var fileFor: ({ checklist: "DayChecklist" })
         function load() {
             if (active)
-                setSource("Widget" + zone.kind[0].toUpperCase() + zone.kind.slice(1) + ".qml", { zone: zone })
+                setSource("Widget" + (fileFor[zone.kind] ?? zone.kind[0].toUpperCase() + zone.kind.slice(1)) + ".qml", { zone: zone })
         }
         Connections {
             target: zone

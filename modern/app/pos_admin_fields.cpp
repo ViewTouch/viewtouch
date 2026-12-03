@@ -552,9 +552,8 @@ QVariantList PosService::adminFieldsAll(const QString &panel)
             with(field(u"style"_s, tr("Style"), u"enum"_s,
                        tr("How every screen looks. Classic: raised buttons and textures, as ViewTouch always looked. "
                           "Modern: flat buttons with thin borders, calm colors and a modern font. "
-                          "Legacy: the original ViewTouch's own pages, every one where it was, for a store coming from it. "
                           "Switch back any time: your buttons, pages and colors stay as they are in each.")),
-                 u"options"_s, options({{"classic", "Classic"}, {"modern", "Modern"}, {"legacy", "Legacy"}})),
+                 u"options"_s, options({{"classic", "Classic"}, {"modern", "Modern"}})),
             with(field(u"textEffect"_s, tr("Text effect"), u"enum"_s,
                        tr("The words on keys, menu buttons and labels: plain, raised (embossed) or with an edge (outline). "
                           "A screen or a person can have their own.")),

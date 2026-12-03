@@ -1,7 +1,6 @@
 #pragma once
 
 #include "app/legacy/legacy_files.hh"
-#include "app/legacy/legacy_pages.hh"
 #include "core/check.hh"
 #include "core/customer.hh"
 #include "core/day.hh"

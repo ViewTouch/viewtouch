@@ -1479,7 +1479,7 @@ int runStore(const Args &cli, const Options &o)
         if (vt::layout::Layout::styleOf(hub.layout().theme) == id) {
             if (hub.refreshStyle(builtIn))   // a newer starter theme for it
                 qInfo().noquote() << "Style" << id << "updated";
-        } else if (hub.useStyle(id, builtIn, vt::layout::Layout::stylePages(id))) {
+        } else if (hub.useStyle(id, builtIn)) {
             qInfo().noquote() << "Style:" << id;
         }
     };
@@ -1687,7 +1687,7 @@ void prepareEnvironment(int argc, char *argv[])
     for (int i = 1; i < argc; ++i) {
         const QByteArrayView arg(argv[i]);
         const bool command = arg == "--backup" || arg == "--snapshot" || arg.startsWith("--snapshot=") || arg == "--restore" || arg.startsWith("--restore=")
-                             || arg == "--factory-reset" || arg == "--demo-data" || arg == "--legacy-pages" || arg == "--import-legacy"
+                             || arg == "--factory-reset" || arg == "--demo-data" || arg == "--import-legacy"
                              || arg == "--pairing-code" || arg == "--maintainer-pin" || arg.startsWith("--maintainer-pin=") || arg == "-h"
                              || arg == "--help" || arg == "--help-all" || arg == "-v" || arg == "--version";
         // One-shot commands answer on the terminal, even through a pipe
@@ -1763,7 +1763,7 @@ int main(int argc, char *argv[])
     cli.addHelpOption();
     cli.addVersionOption();
     const QList<QCommandLineOption> all = {o.config, o.dataDir, o.db, o.layout, o.resetLayout, o.resetMenu, o.serve,
-        o.port, o.listen, o.headless, o.connect, o.pair, o.terminal, o.kiosk, o.selfOrder, o.touchKeyboard, o.customerDisplay, o.factoryReset, o.empty, o.starter, o.demoData, o.legacyPages, o.legacyOut, o.importLegacy, o.dryRun, o.standby, o.pairOnly, o.windowed, o.screen, o.login, o.page, o.afterLogin, o.station, o.edit, o.select, o.size,
+        o.port, o.listen, o.headless, o.connect, o.pair, o.terminal, o.kiosk, o.selfOrder, o.touchKeyboard, o.customerDisplay, o.factoryReset, o.empty, o.starter, o.demoData, o.importLegacy, o.dryRun, o.standby, o.pairOnly, o.windowed, o.screen, o.login, o.page, o.afterLogin, o.station, o.edit, o.select, o.size,
         o.screenshot, o.backupDir, o.backupKeep, o.backupEvery, o.backup, o.snapshot, o.restore, o.pairingCode, o.maintainerPin, o.exportDir,
         o.stress, o.stressMinutes, o.stressSpeed, o.stressServers, o.stressHours, o.stressLoad, o.stressExit};
     cli.addOptions(all);
@@ -1800,8 +1800,6 @@ int main(int argc, char *argv[])
     }
     if (args.isSet(o.demoData))
         return runDemoData(args, o);
-    if (args.isSet(o.legacyPages))
-        return runLegacyPages(args, o);
     if (args.isSet(o.importLegacy))
         return runImportLegacy(args, o);
     if (args.isSet(o.backup))

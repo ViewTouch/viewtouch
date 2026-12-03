@@ -2297,12 +2297,6 @@ void LayoutController::runAction(const Action &a, Done done)
         return done(true);
     }
 
-    // A legacy button for something Modern doesn't do yet (the Legacy style's pages).
-    if (type == u"notInModern") {
-        setStatus(tr("Not in ViewTouch Modern yet: %1").arg(a.str(u"what")));
-        return done(true);
-    }
-
     if (type == u"jump") {
         const QString modeName = a.str(u"mode");
         const auto mode = Navigator::parseMode(modeName);
